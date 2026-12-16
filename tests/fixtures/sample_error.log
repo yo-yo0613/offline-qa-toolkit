@@ -1,0 +1,10 @@
+2026-12-16T11:20:01.412Z ERROR [GatewayService v2.4.1] Upstream request failed (release v1.2.3.4)
+Request-ID: req-9f8e7d6c
+Caller-Module: userAuthenticationTokenManager
+Client-IP: 192.168.10.42 -> Upstream-Node: 10.24.8.15 (Backup: 172.16.5.99)
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyXzEwMSIsIm5hbWUiOiLmuKzoqabkurrlk6EiLCJyb2xlIjoiYWRtaW4iLCJleHAiOjE3MDAwMDAwMDB9.dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk
+Fallback-Header: Bearer sk-live-99887766554433221100
+Callback-URL: https://staging.acme-corp.internal/oauth/callback?token=tok_abc987654&code=auth_code_5566&page=2#done
+Contact: qa.tester@acme-corp.internal | Phone: 0912-345-678 (backup 0988777666)
+Payload: {"user":"tester","password":"SuperSecret!2026","api_key":"ak_live_44332211","auth_token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyXzEwMSIsImV4cCI6MTcwMDAwMDAwMH0.abc1234567890_sig","normalFlag":true}
+Trace: Connection timeout at internal-billing.acme-corp.internal:8443

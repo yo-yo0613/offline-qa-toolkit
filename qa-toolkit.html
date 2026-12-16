@@ -1,0 +1,3458 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QA Toolkit — 純離線資安除錯工具箱</title>
+  <style>
+    :root {
+      --bg-base: #0b0f14;
+      --bg-surface: #121821;
+      --bg-elevated: #192230;
+      --bg-input: #0d1219;
+      --bg-readonly: #0a0f15;
+      --bg-canvas-stage: #080c10;
+      --btn-hover-bg: #222e40;
+      --primary-bg: #1f6feb;
+      --primary-border: #388bfd;
+      --primary-hover: #388bfd;
+      --border: #2a3648;
+      --border-focus: #58a6ff;
+      --text-primary: #e6edf3;
+      --text-secondary: #9aa8b8;
+      --text-muted: #6e7c8c;
+      --accent: #58a6ff;
+      --accent-hover: #79b8ff;
+      --green: #3fb950;
+      --green-bg: rgba(63, 185, 80, 0.16);
+      --red: #f85149;
+      --red-bg: rgba(248, 81, 73, 0.16);
+      --yellow: #d29922;
+      --yellow-bg: rgba(210, 153, 34, 0.18);
+      --status-err-text: #ff9492;
+      --status-ok-text: #7ee787;
+      --status-warn-text: #f0c674;
+      --mono: ui-monospace, SFMono-Regular, "Cascadia Code", Consolas, "Liberation Mono", Menlo, monospace;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+    }
+
+    :root[data-theme="light"] {
+      --bg-base: #f1f5f9;
+      --bg-surface: #ffffff;
+      --bg-elevated: #f8fafc;
+      --bg-input: #ffffff;
+      --bg-readonly: #f1f5f9;
+      --bg-canvas-stage: #e2e8f0;
+      --btn-hover-bg: #e2e8f0;
+      --primary-bg: #1d4ed8;
+      --primary-border: #1d4ed8;
+      --primary-hover: #2563eb;
+      --border: #cbd5e1;
+      --border-focus: #2563eb;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --accent: #1d4ed8;
+      --accent-hover: #2563eb;
+      --green: #15803d;
+      --green-bg: rgba(22, 163, 74, 0.14);
+      --red: #b91c1c;
+      --red-bg: rgba(220, 38, 38, 0.12);
+      --yellow: #b45309;
+      --yellow-bg: rgba(217, 119, 6, 0.14);
+      --status-err-text: #b91c1c;
+      --status-ok-text: #15803d;
+      --status-warn-text: #b45309;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--sans);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 20px 0;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .badge {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+    }
+
+    .badge.safe {
+      border-color: rgba(63, 185, 80, 0.45);
+      color: var(--green);
+      background: var(--green-bg);
+    }
+
+    .tab-bar {
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      border-bottom: none;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      border-radius: 8px 8px 0 0;
+      white-space: nowrap;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .tab-btn:hover {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+    }
+
+    .tab-btn[aria-selected="true"] {
+      background: var(--bg-base);
+      color: var(--accent);
+      border-color: var(--border);
+      position: relative;
+      top: 1px;
+    }
+
+    main {
+      flex: 1;
+      padding: 14px 20px 22px;
+      max-width: 1560px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    .panel-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button.btn {
+      appearance: none;
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 11px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    button.btn.btn-sm {
+      padding: 3px 9px;
+      font-size: 12px;
+    }
+
+    button.btn:hover {
+      border-color: var(--accent);
+      background: var(--btn-hover-bg);
+    }
+
+    button.btn.primary {
+      background: var(--primary-bg);
+      border-color: var(--primary-border);
+      color: #ffffff;
+    }
+
+    button.btn.primary:hover {
+      background: var(--primary-hover);
+    }
+
+    button.btn.danger {
+      color: var(--red);
+      border-color: rgba(248, 81, 73, 0.4);
+    }
+
+    button.btn.danger:hover {
+      background: var(--red-bg);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    @media (max-width: 960px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    label.field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    textarea,
+    input[type="text"] {
+      width: 100%;
+      background: var(--bg-input);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.55;
+      outline: none;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 240px;
+    }
+
+    textarea:focus,
+    input[type="text"]:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 2px rgba(88, 166, 255, 0.2);
+    }
+
+    textarea[readonly] {
+      background: var(--bg-readonly);
+    }
+
+    .field-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .field-header .field-label {
+      margin-bottom: 0;
+    }
+
+    details.collapsible-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+      background: var(--bg-elevated);
+    }
+
+    details.collapsible-box summary {
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      user-select: none;
+      list-style: revert;
+    }
+
+    details.collapsible-box[open] summary {
+      margin-bottom: 8px;
+    }
+
+    .url-jwt-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    @media (max-width: 1080px) {
+      .url-jwt-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .jira-layout {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .jira-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .jira-sticky-pane {
+      position: sticky;
+      top: 16px;
+    }
+
+    #jira-preview {
+      height: calc(100vh - 210px);
+      max-height: 620px;
+      min-height: 360px;
+    }
+
+    .rules-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 16px;
+      margin-bottom: 12px;
+    }
+
+    .rule-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--text-primary);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .rule-toggle input[type="checkbox"] {
+      accent-color: var(--accent);
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+
+    .stats-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+
+    .stats-highlight {
+      color: var(--green);
+      font-weight: 700;
+    }
+
+    .breakdown-list {
+      color: var(--text-secondary);
+      font-size: 12px;
+    }
+
+    .status-msg {
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 8px 12px;
+      border-radius: 6px;
+      margin-top: 10px;
+      display: none;
+    }
+
+    .status-msg.visible {
+      display: block;
+    }
+
+    .status-msg.error {
+      background: var(--red-bg);
+      border: 1px solid rgba(248, 81, 73, 0.45);
+      color: var(--status-err-text);
+    }
+
+    .status-msg.ok {
+      background: var(--green-bg);
+      border: 1px solid rgba(63, 185, 80, 0.45);
+      color: var(--status-ok-text);
+    }
+
+    .status-msg.warn {
+      background: var(--yellow-bg);
+      border: 1px solid rgba(210, 153, 34, 0.5);
+      color: var(--status-warn-text);
+    }
+
+    .diff-summary {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    .pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+
+    .pill.added {
+      background: var(--green-bg);
+      color: var(--green);
+      border: 1px solid rgba(63, 185, 80, 0.45);
+    }
+
+    .pill.removed {
+      background: var(--red-bg);
+      color: var(--red);
+      border: 1px solid rgba(248, 81, 73, 0.45);
+    }
+
+    .pill.changed {
+      background: var(--yellow-bg);
+      color: var(--yellow);
+      border: 1px solid rgba(210, 153, 34, 0.5);
+    }
+
+    .diff-list {
+      font-family: var(--mono);
+      font-size: 13px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--bg-input);
+    }
+
+    .diff-item {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    .diff-item:last-child {
+      border-bottom: none;
+    }
+
+    .diff-item.added {
+      background: var(--green-bg);
+      border-left: 4px solid var(--green);
+    }
+
+    .diff-item.removed {
+      background: var(--red-bg);
+      border-left: 4px solid var(--red);
+    }
+
+    .diff-item.changed {
+      background: var(--yellow-bg);
+      border-left: 4px solid var(--yellow);
+    }
+
+    .diff-item.empty {
+      color: var(--text-secondary);
+      text-align: center;
+      padding: 16px;
+    }
+
+    table.params-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+
+    table.params-table th,
+    table.params-table td {
+      border: 1px solid var(--border);
+      padding: 6px 8px;
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    table.params-table th {
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      font-size: 12px;
+    }
+
+    .code-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-family: var(--mono);
+      font-size: 13px;
+      white-space: pre-wrap;
+      word-break: break-all;
+      min-height: 120px;
+      margin: 0;
+      overflow-x: auto;
+    }
+
+    .jwt-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    .sub-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .sub-tab-btn {
+      appearance: none;
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .sub-tab-btn.active {
+      background: var(--primary-bg);
+      border-color: var(--primary-border);
+      color: #ffffff;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    select,
+    input[type="number"] {
+      background: var(--bg-input);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-family: var(--mono);
+      font-size: 13px;
+      outline: none;
+    }
+
+    select:focus,
+    input[type="number"]:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 2px rgba(88, 166, 255, 0.2);
+    }
+
+    button.btn.active-tool {
+      background: var(--primary-bg);
+      border-color: var(--primary-border);
+      color: #ffffff;
+    }
+
+    button.btn.warn-subtle {
+      color: var(--status-warn-text);
+      border-color: rgba(210, 153, 34, 0.45);
+      background: rgba(210, 153, 34, 0.08);
+    }
+
+    button.btn.warn-subtle:hover {
+      background: rgba(210, 153, 34, 0.18);
+    }
+
+    .hint-note {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-family: var(--mono);
+      margin-top: 8px;
+    }
+
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      text-align: center;
+      background: var(--bg-input);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      margin-bottom: 14px;
+    }
+
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background: rgba(88, 166, 255, 0.1);
+      color: var(--text-primary);
+    }
+
+    .har-filters {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px 16px;
+      margin-bottom: 12px;
+    }
+
+    .har-list {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--bg-input);
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+
+    .har-entry {
+      border-bottom: 1px solid var(--border);
+    }
+
+    .har-entry:last-child {
+      border-bottom: none;
+    }
+
+    .har-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+
+    .har-row:hover {
+      background: var(--bg-elevated);
+    }
+
+    .har-method {
+      font-weight: 700;
+      color: var(--accent);
+      min-width: 58px;
+    }
+
+    .har-status {
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    .har-status.err {
+      background: var(--red-bg);
+      color: var(--red);
+      border: 1px solid rgba(248, 81, 73, 0.45);
+    }
+
+    .har-status.ok {
+      background: var(--green-bg);
+      color: var(--green);
+      border: 1px solid rgba(63, 185, 80, 0.45);
+    }
+
+    .har-time {
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+    }
+
+    .har-time.slow {
+      background: var(--yellow-bg);
+      color: var(--yellow);
+      border-color: rgba(210, 153, 34, 0.5);
+      font-weight: 700;
+    }
+
+    .har-url {
+      flex: 1;
+      min-width: 200px;
+      word-break: break-all;
+      color: var(--text-primary);
+    }
+
+    .har-detail {
+      padding: 12px 14px 16px;
+      background: var(--bg-readonly);
+      border-top: 1px solid var(--border);
+    }
+
+    .har-detail-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .canvas-stage {
+      background: var(--bg-canvas-stage);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      min-height: 240px;
+      max-height: 62vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: auto;
+      position: relative;
+    }
+
+    .canvas-stage canvas {
+      max-width: 100%;
+      max-height: calc(62vh - 24px);
+      width: auto;
+      height: auto;
+      cursor: crosshair;
+      display: block;
+      border: 1px solid var(--border);
+    }
+
+    .canvas-placeholder {
+      color: var(--text-secondary);
+      font-family: var(--mono);
+      font-size: 13px;
+      text-align: center;
+      padding: 32px 16px;
+    }
+
+    .form-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    @media (max-width: 900px) {
+      .form-grid-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .form-field {
+      margin-bottom: 12px;
+    }
+
+    .form-field select,
+    .form-field input[type="text"] {
+      width: 100%;
+    }
+
+    .step-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .step-num {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+      min-width: 28px;
+      text-align: right;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-top">
+      <div class="brand">
+        <h1>QA Toolkit</h1>
+      </div>
+      <div class="badges" style="align-items: center;">
+        <span class="badge safe">100% OFFLINE</span>
+        <span class="badge safe">ZERO STORAGE</span>
+        <button type="button" class="btn btn-sm" id="btn-theme-toggle" aria-label="切換淺色或深色主題">深色模式</button>
+      </div>
+    </div>
+    <nav class="tab-bar" role="tablist" aria-label="QA 工具頁籤">
+      <button type="button" class="tab-btn" role="tab" id="tab-btn-sanitizer" data-tab="sanitizer" aria-selected="true" aria-controls="panel-sanitizer">1. 資安敏感資訊過濾器</button>
+      <button type="button" class="tab-btn" role="tab" id="tab-btn-json" data-tab="json" aria-selected="false" aria-controls="panel-json">2. JSON 格式化與比對</button>
+      <button type="button" class="tab-btn" role="tab" id="tab-btn-url-jwt" data-tab="url-jwt" aria-selected="false" aria-controls="panel-url-jwt">3. URL 參數與 JWT 解碼</button>
+      <button type="button" class="tab-btn" role="tab" id="tab-btn-har" data-tab="har" aria-selected="false" aria-controls="panel-har">4. HAR 抓錯與慢速分析</button>
+      <button type="button" class="tab-btn" role="tab" id="tab-btn-redactor" data-tab="redactor" aria-selected="false" aria-controls="panel-redactor">5. 截圖打碼與紅框標註</button>
+      <button type="button" class="tab-btn" role="tab" id="tab-btn-jira" data-tab="jira" aria-selected="false" aria-controls="panel-jira">6. Jira Bug 單生成器</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ==================== TAB 1: LOG SANITIZER ==================== -->
+    <section id="panel-sanitizer" class="tab-panel active" role="tabpanel" aria-labelledby="tab-btn-sanitizer">
+      <div class="panel-card">
+        <div class="panel-header">
+          <h2 class="panel-title">資安敏感資訊過濾器（依安全優先序執行，不可重疊計數）</h2>
+          <div class="toolbar">
+            <button type="button" class="btn" id="btn-sanitizer-sample">載入範例</button>
+            <button type="button" class="btn" id="btn-sanitizer-clear">清空內容</button>
+            <button type="button" class="btn primary" id="btn-sanitizer-copy">一鍵複製安全結果</button>
+          </div>
+        </div>
+
+        <details class="collapsible-box" id="sanitizer-rules-details" open>
+          <summary>過濾規則設定與自訂敏感關鍵字（點擊可收合）</summary>
+          <div class="rules-grid" id="sanitizer-rules">
+            <label class="rule-toggle"><input type="checkbox" data-rule="jwt" checked> JWT Token → [REDACTED_JWT]</label>
+            <label class="rule-toggle"><input type="checkbox" data-rule="authHeader" checked> Bearer / Auth Header → [REDACTED_TOKEN]</label>
+            <label class="rule-toggle"><input type="checkbox" data-rule="jsonSecret" checked> JSON 敏感欄位 → [REDACTED_SECRET]</label>
+            <label class="rule-toggle"><input type="checkbox" data-rule="urlParam" checked> URL 敏感參數值 → [REDACTED_SECRET]</label>
+            <label class="rule-toggle"><input type="checkbox" data-rule="ipv4" checked> 內網 / IPv4 → [INTERNAL_IP]</label>
+            <label class="rule-toggle"><input type="checkbox" data-rule="email" checked> Email → [MASKED_EMAIL]</label>
+            <label class="rule-toggle"><input type="checkbox" data-rule="twPhone" checked> 台灣手機 → [MASKED_PHONE]</label>
+            <label class="rule-toggle"><input type="checkbox" data-rule="internalHost" checked> 內網保留網域 → [INTERNAL_HOST]</label>
+          </div>
+
+          <div>
+            <label class="field-label" for="sanitizer-custom-keywords">自訂敏感關鍵字／網域（逗號分隔，即時替換為 [CUSTOM_MASKED]）</label>
+            <input type="text" id="sanitizer-custom-keywords" placeholder="例如：internal.corp.local, project-apollo, acme.tw">
+          </div>
+        </details>
+
+        <div class="stats-bar" id="sanitizer-stats">
+          <span class="stats-highlight" id="sanitizer-count-text">本次共遮罩 0 處敏感資訊</span>
+          <span class="breakdown-list" id="sanitizer-breakdown">尚未偵測到敏感資訊</span>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <div class="field-header">
+              <label class="field-label" for="sanitizer-input">原始 Error Log / API 回應（貼上即即時過濾）</label>
+            </div>
+            <textarea id="sanitizer-input" placeholder="請貼上包含 Token、API 回應、IP、Email 或機密參數的 Log..."></textarea>
+          </div>
+          <div>
+            <div class="field-header">
+              <label class="field-label" for="sanitizer-output">去識別化後的安全輸出</label>
+              <button type="button" class="btn btn-sm" id="btn-sanitizer-copy-inline">複製</button>
+            </div>
+            <textarea id="sanitizer-output" readonly placeholder="過濾後的結果將即時顯示於此..."></textarea>
+          </div>
+        </div>
+        <div class="status-msg" id="sanitizer-status" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: JSON FORMATTER & DIFF ==================== -->
+    <section id="panel-json" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-json">
+      <div class="panel-card">
+        <div class="panel-header">
+          <h2 class="panel-title">JSON 格式化與雙欄位結構比對</h2>
+          <div class="toolbar">
+            <button type="button" class="btn" id="btn-json-sample">載入範例</button>
+            <div class="sub-tabs" style="margin-bottom: 0;">
+              <button type="button" class="sub-tab-btn active" id="btn-json-mode-format" data-json-mode="format">單欄格式化</button>
+              <button type="button" class="sub-tab-btn" id="btn-json-mode-diff" data-json-mode="diff">雙欄結構比對</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mode A: Single JSON Formatter -->
+        <div id="json-format-section">
+          <div class="toolbar" style="margin-bottom: 12px;">
+            <button type="button" class="btn primary" id="btn-json-beautify">美化縮排（2 spaces）</button>
+            <button type="button" class="btn" id="btn-json-minify">壓縮（Minify）</button>
+            <button type="button" class="btn" id="btn-json-sort">美化並依字母排序 Key</button>
+            <button type="button" class="btn" id="btn-json-copy">複製結果</button>
+            <button type="button" class="btn" id="btn-json-clear">清空</button>
+          </div>
+          <div class="grid-2">
+            <div>
+              <label class="field-label" for="json-single-input">原始 JSON</label>
+              <textarea id="json-single-input" placeholder='{"z":1,"a":{"d":true,"b":2}}'></textarea>
+            </div>
+            <div>
+              <label class="field-label" for="json-single-output">處理結果</label>
+              <textarea id="json-single-output" readonly placeholder="格式化或壓縮後的 JSON 將顯示於此..."></textarea>
+            </div>
+          </div>
+          <div class="status-msg" id="json-format-status" aria-live="polite"></div>
+        </div>
+
+        <!-- Mode B: Two-Column JSON Diff -->
+        <div id="json-diff-section" class="hidden">
+          <div class="toolbar" style="margin-bottom: 12px;">
+            <button type="button" class="btn primary" id="btn-json-run-diff">執行結構與數值比對</button>
+            <button type="button" class="btn" id="btn-json-diff-clear">清空兩欄</button>
+          </div>
+          <div class="grid-2" style="margin-bottom: 14px;">
+            <div>
+              <label class="field-label" for="json-diff-left">基準 JSON（舊版 / 正常回應）</label>
+              <textarea id="json-diff-left" style="min-height: 240px;" placeholder='{"status":200,"user":{"id":1,"role":"qa"}}'></textarea>
+            </div>
+            <div>
+              <label class="field-label" for="json-diff-right">對照 JSON（新版 / 異常回應）</label>
+              <textarea id="json-diff-right" style="min-height: 240px;" placeholder='{"status":"200","user":{"id":1,"active":true}}'></textarea>
+            </div>
+          </div>
+          <div class="status-msg" id="json-diff-status" aria-live="polite"></div>
+          <div class="diff-summary" id="json-diff-summary"></div>
+          <div class="diff-list" id="json-diff-result">
+            <div class="diff-item empty">貼入左右兩段 JSON 並點擊「執行結構與數值比對」</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: URL & JWT INSPECTOR ==================== -->
+    <section id="panel-url-jwt" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-url-jwt">
+      <div class="url-jwt-grid">
+        <!-- Left column: URL Inspector -->
+        <div class="panel-card" style="margin-bottom: 0;">
+          <div class="panel-header">
+            <h2 class="panel-title">超長 URL 參數拆解與即時編修</h2>
+            <div class="toolbar">
+              <button type="button" class="btn" id="btn-url-sample">載入範例</button>
+              <button type="button" class="btn" id="btn-url-add-param">+ 新增參數</button>
+              <button type="button" class="btn primary" id="btn-url-copy">複製組裝 URL</button>
+            </div>
+          </div>
+
+          <div style="margin-bottom: 10px;">
+            <label class="field-label" for="url-raw-input">完整 URL（貼入後自動解析並 URL Decode）</label>
+            <input type="text" id="url-raw-input" placeholder="https://api.example.local/v1/search?q=%E6%B8%AC%E8%A9%A6&tag=a&tag=b#section-2">
+          </div>
+
+          <div class="grid-2" style="margin-bottom: 10px; gap: 10px;">
+            <div>
+              <label class="field-label" for="url-base-input">Base URL（Origin + Pathname）</label>
+              <input type="text" id="url-base-input" placeholder="https://api.example.local/v1/search">
+            </div>
+            <div>
+              <label class="field-label" for="url-hash-input">Hash 片段（#fragment）</label>
+              <input type="text" id="url-hash-input" placeholder="#section-2">
+            </div>
+          </div>
+
+          <table class="params-table" aria-label="Query Parameters">
+            <thead>
+              <tr>
+                <th style="width: 30%;">Parameter Key</th>
+                <th style="width: 56%;">Decoded Value</th>
+                <th style="width: 14%;">操作</th>
+              </tr>
+            </thead>
+            <tbody id="url-params-tbody"></tbody>
+          </table>
+
+          <div style="margin-top: 10px;">
+            <label class="field-label" for="url-built-output">即時重新編碼組裝後的 URL</label>
+            <input type="text" id="url-built-output" readonly placeholder="編輯上方 Base URL、參數或 Hash 後將即時更新...">
+          </div>
+          <div class="status-msg" id="url-status" aria-live="polite"></div>
+        </div>
+
+        <!-- Right column: JWT / Base64 Offline Decoder -->
+        <div class="panel-card" style="margin-bottom: 0;">
+          <div class="panel-header">
+            <h2 class="panel-title">JWT / Base64 純本地離線解碼器</h2>
+            <div class="toolbar">
+              <button type="button" class="btn" id="btn-jwt-sample">載入範例</button>
+              <button type="button" class="btn" id="btn-jwt-clear">清空</button>
+            </div>
+          </div>
+
+          <div style="margin-bottom: 10px;">
+            <label class="field-label" for="jwt-input">貼入 JWT Token（支援含 Bearer 前綴）或 Base64 / Base64URL 字串</label>
+            <textarea id="jwt-input" style="min-height: 92px;" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."></textarea>
+          </div>
+
+          <div class="jwt-meta" id="jwt-meta"></div>
+          <div class="status-msg" id="jwt-status" aria-live="polite"></div>
+
+          <div style="margin-top: 10px; display: flex; flex-direction: column; gap: 10px;">
+            <div>
+              <label class="field-label">Header（或 Base64 解碼文字）</label>
+              <pre class="code-box" id="jwt-header-output" style="min-height: 84px;"></pre>
+            </div>
+            <div>
+              <label class="field-label">Payload</label>
+              <pre class="code-box" id="jwt-payload-output" style="min-height: 110px;"></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: HAR EXTRACTOR ==================== -->
+    <section id="panel-har" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-har">
+      <div class="panel-card">
+        <div class="panel-header">
+          <h2 class="panel-title">.har 網路封包錯誤與慢速請求提取器（純本地端解析）</h2>
+          <div class="toolbar">
+            <button type="button" class="btn" id="btn-har-select">選取 .har 檔案</button>
+            <button type="button" class="btn" id="btn-har-clear">清空</button>
+            <input type="file" id="har-file-input" accept=".har,.json,application/json" class="hidden">
+          </div>
+        </div>
+
+        <div class="dropzone" id="har-dropzone" tabindex="0" role="button" aria-label="拖曳或點擊載入 HAR 檔案">
+          拖曳瀏覽器匯出的 <strong>.har</strong> 檔案到此處，或點擊選取檔案（檔案僅保留在記憶體中，絕不上傳）
+        </div>
+
+        <div class="stats-bar" id="har-stats">
+          <span class="stats-highlight" id="har-summary-text">尚未載入 .har 檔案</span>
+          <span class="breakdown-list" id="har-summary-detail">總請求: 0 | 失敗 (&gt;=400): 0 | 慢速: 0</span>
+        </div>
+
+        <div class="har-filters">
+          <label class="rule-toggle"><input type="checkbox" id="har-filter-error" checked> 失敗請求 (Status &gt;= 400)</label>
+          <label class="rule-toggle"><input type="checkbox" id="har-filter-slow" checked> 慢速請求</label>
+          <label class="rule-toggle">慢速門檻 (ms)：
+            <input type="number" id="har-slow-threshold" value="1000" min="0" step="100" style="width: 96px;">
+          </label>
+          <div style="flex: 1; min-width: 220px;">
+            <input type="text" id="har-search-input" placeholder="搜尋 URL 關鍵字、Method 或 Status...">
+          </div>
+        </div>
+
+        <div class="status-msg" id="har-status" aria-live="polite"></div>
+
+        <div class="har-list" id="har-list">
+          <div class="diff-item empty">載入 .har 檔案後，將自動列出符合條件的失敗或慢速 API 請求</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: SCREENSHOT REDACTOR ==================== -->
+    <section id="panel-redactor" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-redactor">
+      <div class="panel-card">
+        <div class="panel-header">
+          <h2 class="panel-title">剪貼簿截圖打碼與紅框標註器（按 Ctrl+V / Cmd+V 直接貼圖）</h2>
+          <div class="toolbar">
+            <button type="button" class="btn" id="btn-redactor-select">選取圖片檔</button>
+            <input type="file" id="redactor-file-input" accept="image/*" class="hidden">
+            <button type="button" class="btn" id="btn-redactor-undo" disabled>復原 (Ctrl+Z)</button>
+            <button type="button" class="btn danger" id="btn-redactor-reset" disabled>還原原圖</button>
+          </div>
+        </div>
+
+        <div class="toolbar" style="margin-bottom: 12px; justify-content: space-between;">
+          <div class="toolbar">
+            <button type="button" class="btn active-tool" id="btn-tool-mosaic" data-redactor-tool="mosaic">馬賽克遮罩 [1]</button>
+            <button type="button" class="btn" id="btn-tool-blackout" data-redactor-tool="blackout">純黑遮罩 [2]</button>
+            <button type="button" class="btn" id="btn-tool-redbox" data-redactor-tool="redbox">紅框標註 [3]</button>
+          </div>
+          <div class="toolbar">
+            <button type="button" class="btn primary" id="btn-redactor-copy" disabled>複製圖片到剪貼簿</button>
+            <button type="button" class="btn" id="btn-redactor-download" disabled>下載 PNG</button>
+          </div>
+        </div>
+
+        <div class="canvas-stage" id="redactor-stage">
+          <div class="canvas-placeholder" id="redactor-placeholder">
+            在此頁籤直接按 <strong>Ctrl+V</strong>（macOS 按 <strong>Cmd+V</strong>）貼上截圖，或點擊上方「選取圖片檔」載入圖片。<br>
+            載入後使用滑鼠拖曳框選欲遮罩或標註的區域。
+          </div>
+          <canvas id="redactor-canvas" class="hidden"></canvas>
+        </div>
+
+        <div class="hint-note" id="redactor-file-hint">提示：本地 file:// 開啟時若瀏覽器限制寫入剪貼簿，請直接點選「下載 PNG」</div>
+        <div class="status-msg" id="redactor-status" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 6: JIRA TICKET BUILDER ==================== -->
+    <section id="panel-jira" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-jira">
+      <div class="panel-card">
+        <div class="panel-header">
+          <h2 class="panel-title">Jira Bug 單制式模板生成器</h2>
+          <div class="toolbar">
+            <button type="button" class="btn" id="btn-jira-clear">清空重填</button>
+            <button type="button" class="btn primary" id="btn-jira-copy">一鍵複製完整單據</button>
+          </div>
+        </div>
+
+        <div class="jira-layout">
+          <!-- Left: Structured Form -->
+          <div>
+            <div class="grid-2" style="gap: 10px; margin-bottom: 12px;">
+              <div>
+                <label class="field-label" for="jira-module">模組標籤</label>
+                <select id="jira-module" style="width: 100%;">
+                  <option value="[Frontend]">[Frontend]</option>
+                  <option value="[API]">[API]</option>
+                  <option value="[UI]">[UI]</option>
+                  <option value="[Backend]">[Backend]</option>
+                  <option value="[Mobile]">[Mobile]</option>
+                  <option value="[Data]">[Data]</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="jira-severity">嚴重程度（Severity）</label>
+                <select id="jira-severity" style="width: 100%;">
+                  <option value="Major">Major</option>
+                  <option value="Blocker">Blocker</option>
+                  <option value="Critical">Critical</option>
+                  <option value="Minor">Minor</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-field">
+              <label class="field-label" for="jira-title">問題簡述（Title）</label>
+              <input type="text" id="jira-title" placeholder="例如：結帳頁送出訂單時偶發 500 逾時錯誤">
+            </div>
+
+            <div class="form-grid-4">
+              <div class="form-field" style="margin-bottom: 0;">
+                <label class="field-label" for="jira-env">測試環境</label>
+                <select id="jira-env">
+                  <option value="Staging">Staging</option>
+                  <option value="QA">QA</option>
+                  <option value="Prod">Prod</option>
+                </select>
+              </div>
+              <div class="form-field" style="margin-bottom: 0;">
+                <label class="field-label" for="jira-browser">瀏覽器</label>
+                <select id="jira-browser">
+                  <option value="Chrome">Chrome</option>
+                  <option value="Safari">Safari</option>
+                  <option value="Edge">Edge</option>
+                  <option value="Firefox">Firefox</option>
+                </select>
+              </div>
+              <div class="form-field" style="margin-bottom: 0;">
+                <label class="field-label" for="jira-os">作業系統</label>
+                <select id="jira-os">
+                  <option value="Windows">Windows</option>
+                  <option value="macOS">macOS</option>
+                  <option value="iOS">iOS</option>
+                  <option value="Android">Android</option>
+                </select>
+              </div>
+              <div class="form-field" style="margin-bottom: 0;">
+                <label class="field-label" for="jira-version">版號（Build）</label>
+                <input type="text" id="jira-version" placeholder="v2.4.1">
+              </div>
+            </div>
+
+            <div class="form-field">
+              <label class="field-label" for="jira-preconditions">前置條件（Preconditions）</label>
+              <textarea id="jira-preconditions" style="min-height: 70px;" placeholder="例如：已使用測試帳號登入 Staging，購物車內至少有 1 件商品"></textarea>
+            </div>
+
+            <div class="form-field">
+              <div class="panel-header" style="margin-bottom: 6px;">
+                <label class="field-label" style="margin-bottom: 0;">重現步驟（Steps to Reproduce）</label>
+                <button type="button" class="btn" id="btn-jira-add-step">+ 新增步驟</button>
+              </div>
+              <div id="jira-steps-container"></div>
+            </div>
+
+            <div class="form-field">
+              <label class="field-label" for="jira-expected">預期結果（Expected Result）</label>
+              <textarea id="jira-expected" style="min-height: 70px;" placeholder="例如：訂單成功建立並導向付款完成頁"></textarea>
+            </div>
+
+            <div class="form-field">
+              <label class="field-label" for="jira-actual">實際結果（Actual Result）</label>
+              <textarea id="jira-actual" style="min-height: 70px;" placeholder="例如：畫面顯示系統錯誤，API 回傳 500 PAYMENT_GATEWAY_TIMEOUT"></textarea>
+            </div>
+
+            <div class="form-field" style="margin-bottom: 0;">
+              <label class="field-label" for="jira-logs">補充 Log / 錯誤代碼（選填，建議先經 Tab 1 去敏）</label>
+              <textarea id="jira-logs" style="min-height: 85px;" placeholder="貼入去敏後的 Error Log 或 Trace ID..."></textarea>
+            </div>
+          </div>
+
+          <!-- Right: Live Markdown Preview -->
+          <div class="jira-sticky-pane">
+            <label class="field-label" for="jira-preview">即時預覽（Markdown / 純文字，可直接貼入 Jira）</label>
+            <textarea id="jira-preview" readonly></textarea>
+            <div class="status-msg" id="jira-status" aria-live="polite"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* =====================================================================
+       * Pure Function Core Layer (window.QAToolkitCore)
+       * Strictly separated from DOM manipulation for direct unit testing.
+       * ===================================================================== */
+
+      var SENTINEL_START = "\uE000QAT_";
+      var SENTINEL_END = "\uE001";
+      var SENTINEL_DETECT_RE = /\uE000QAT_\d+\uE001/;
+
+      function escapeRegExp(str) {
+        return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      }
+
+      /* -------------------- 1. Sanitizer Core -------------------- */
+      var Sanitizer = (function () {
+        var DEFAULT_RULES = {
+          jwt: true,
+          authHeader: true,
+          jsonSecret: true,
+          urlParam: true,
+          ipv4: true,
+          email: true,
+          twPhone: true,
+          internalHost: true
+        };
+
+        var JWT_RE = /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g;
+        var AUTH_HEADER_RE = /(\bauthorization\s*[:=]\s*(?:bearer|basic|token)\s+)([^\s'"`,;}{\]]+)/gi;
+        var BEARER_RE = /(\bbearer\s+)([^\s'"`,;}{\]]+)/gi;
+        var JSON_SECRET_QUOTED_RE = /("([^"\\]*(?:password|passwd|secret|token|api[_-]?key|auth|access[_-]?key|private[_-]?key|client[_-]?secret)[^"\\]*)"\s*:\s*")((?:\\.|[^"\\])*)(")/gi;
+        var JSON_SECRET_UNQUOTED_RE = /("([^"\\]*(?:password|passwd|secret|token|api[_-]?key|auth|access[_-]?key|private[_-]?key|client[_-]?secret)[^"\\]*)"\s*:\s*)(-?\d+(?:\.\d+)?|true|false)(?=\s*[,}\]])/gi;
+        var KV_SECRET_RE = /((?:^|[\s,{])(?:['"]?)(?:[a-z0-9_-]*(?:password|passwd|secret|token|api[_-]?key|auth[_-]?token|access[_-]?key|private[_-]?key|client[_-]?secret)[a-z0-9_-]*)(?:['"]?)\s*[:=]\s*['"]?)([^\s'"`,;&}{\]]+)/gi;
+        var URL_PARAM_RE = /([?&](?:[a-z0-9_-]*(?:token|code|secret|api[_-]?key|apikey|auth|password|passwd|sig|signature|session|jwt|key)[a-z0-9_-]*)=)([^&#\s'"<>]+)/gi;
+        var IPV4_RE = /(^|[^0-9A-Za-z_.])((?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3})(?![0-9A-Za-z_.])/g;
+        var EMAIL_RE = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
+        var TW_PHONE_RE = /(^|[^0-9A-Za-z_])(09\d{2}[-\s]?\d{3}[-\s]?\d{3})(?![0-9A-Za-z_])/g;
+        var INTERNAL_HOST_RE = /(^|[^0-9A-Za-z_.-])((?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+(?:internal|local|corp|lan)(?::\d{1,5})?)(?![0-9A-Za-z_.\-[\]])/gi;
+
+        function isValidIpv4(ip) {
+          var parts = ip.split(".");
+          if (parts.length !== 4) {
+            return false;
+          }
+          for (var i = 0; i < 4; i++) {
+            var n = Number(parts[i]);
+            if (!Number.isInteger(n) || n < 0 || n > 255) {
+              return false;
+            }
+          }
+          return true;
+        }
+
+        function sanitize(text, options) {
+          var input = typeof text === "string" ? text : "";
+          var opts = options || {};
+          var enabled = {
+            jwt: opts.jwt !== undefined ? Boolean(opts.jwt) : DEFAULT_RULES.jwt,
+            authHeader: opts.authHeader !== undefined ? Boolean(opts.authHeader) : DEFAULT_RULES.authHeader,
+            jsonSecret: opts.jsonSecret !== undefined ? Boolean(opts.jsonSecret) : DEFAULT_RULES.jsonSecret,
+            urlParam: opts.urlParam !== undefined ? Boolean(opts.urlParam) : DEFAULT_RULES.urlParam,
+            ipv4: opts.ipv4 !== undefined ? Boolean(opts.ipv4) : DEFAULT_RULES.ipv4,
+            email: opts.email !== undefined ? Boolean(opts.email) : DEFAULT_RULES.email,
+            twPhone: opts.twPhone !== undefined ? Boolean(opts.twPhone) : DEFAULT_RULES.twPhone,
+            internalHost: opts.internalHost !== undefined ? Boolean(opts.internalHost) : DEFAULT_RULES.internalHost
+          };
+          var customKeywordsRaw = typeof opts.customKeywords === "string" ? opts.customKeywords : "";
+
+          var tokens = [];
+          var breakdown = {
+            jwt: 0,
+            authHeader: 0,
+            jsonSecret: 0,
+            urlParam: 0,
+            ipv4: 0,
+            email: 0,
+            twPhone: 0,
+            internalHost: 0,
+            custom: 0
+          };
+
+          function allocMask(placeholder, category) {
+            var idx = tokens.length;
+            tokens.push(placeholder);
+            breakdown[category] += 1;
+            return SENTINEL_START + idx + SENTINEL_END;
+          }
+
+          var work = input;
+
+          // 1. JWT Token
+          if (enabled.jwt) {
+            work = work.replace(JWT_RE, function (match) {
+              if (SENTINEL_DETECT_RE.test(match)) {
+                return match;
+              }
+              return allocMask("[REDACTED_JWT]", "jwt");
+            });
+          }
+
+          // 2. Auth Header / Bearer Token
+          if (enabled.authHeader) {
+            work = work.replace(AUTH_HEADER_RE, function (full, prefix, val) {
+              if (SENTINEL_DETECT_RE.test(val)) {
+                return full;
+              }
+              return prefix + allocMask("[REDACTED_TOKEN]", "authHeader");
+            });
+            work = work.replace(BEARER_RE, function (full, prefix, val) {
+              if (SENTINEL_DETECT_RE.test(val)) {
+                return full;
+              }
+              return prefix + allocMask("[REDACTED_TOKEN]", "authHeader");
+            });
+          }
+
+          // 3. JSON / Key-Value Sensitive Fields
+          if (enabled.jsonSecret) {
+            work = work.replace(JSON_SECRET_QUOTED_RE, function (full, prefix, _keyName, val, suffix) {
+              if (!val || SENTINEL_DETECT_RE.test(val)) {
+                return full;
+              }
+              return prefix + allocMask("[REDACTED_SECRET]", "jsonSecret") + suffix;
+            });
+            work = work.replace(JSON_SECRET_UNQUOTED_RE, function (full, prefix, _keyName, val) {
+              if (SENTINEL_DETECT_RE.test(val)) {
+                return full;
+              }
+              return prefix + '"' + allocMask("[REDACTED_SECRET]", "jsonSecret") + '"';
+            });
+            work = work.replace(KV_SECRET_RE, function (full, prefix, val) {
+              if (!val || SENTINEL_DETECT_RE.test(val)) {
+                return full;
+              }
+              return prefix + allocMask("[REDACTED_SECRET]", "jsonSecret");
+            });
+          }
+
+          // 4. URL Query Sensitive Parameters
+          if (enabled.urlParam) {
+            work = work.replace(URL_PARAM_RE, function (full, prefix, val) {
+              if (!val || SENTINEL_DETECT_RE.test(val)) {
+                return full;
+              }
+              return prefix + allocMask("[REDACTED_SECRET]", "urlParam");
+            });
+          }
+
+          // 5. Internal / IPv4 Address
+          if (enabled.ipv4) {
+            work = work.replace(IPV4_RE, function (full, lead, ip) {
+              if (!isValidIpv4(ip)) {
+                return full;
+              }
+              return lead + allocMask("[INTERNAL_IP]", "ipv4");
+            });
+          }
+
+          // 6. Email
+          if (enabled.email) {
+            work = work.replace(EMAIL_RE, function (match) {
+              if (SENTINEL_DETECT_RE.test(match)) {
+                return match;
+              }
+              return allocMask("[MASKED_EMAIL]", "email");
+            });
+          }
+
+          // 7. Taiwan Mobile Phone
+          if (enabled.twPhone) {
+            work = work.replace(TW_PHONE_RE, function (full, lead, phone) {
+              if (SENTINEL_DETECT_RE.test(phone)) {
+                return full;
+              }
+              return lead + allocMask("[MASKED_PHONE]", "twPhone");
+            });
+          }
+
+          // 8. Internal Reserved TLD Hostnames (*.internal, *.local, *.corp, *.lan)
+          if (enabled.internalHost) {
+            work = work.replace(INTERNAL_HOST_RE, function (full, lead, host) {
+              if (SENTINEL_DETECT_RE.test(host)) {
+                return full;
+              }
+              return lead + allocMask("[INTERNAL_HOST]", "internalHost");
+            });
+          }
+
+          // 9. Custom Keywords (comma-separated, regex-escaped, longest-first)
+          if (customKeywordsRaw.trim().length > 0) {
+            var rawList = customKeywordsRaw.split(",");
+            var seen = Object.create(null);
+            var keywords = [];
+            for (var i = 0; i < rawList.length; i++) {
+              var kw = rawList[i].trim();
+              var lower = kw.toLowerCase();
+              if (kw.length > 0 && !seen[lower]) {
+                seen[lower] = true;
+                keywords.push(kw);
+              }
+            }
+            keywords.sort(function (a, b) {
+              return b.length - a.length;
+            });
+
+            if (keywords.length > 0) {
+              var escapedPattern = keywords.map(escapeRegExp).join("|");
+              var customRe = new RegExp(escapedPattern, "gi");
+              // Split by sentinels so custom keywords never touch masked spans
+              var parts = work.split(/(\uE000QAT_\d+\uE001)/g);
+              for (var p = 0; p < parts.length; p++) {
+                if (parts[p] && !SENTINEL_DETECT_RE.test(parts[p])) {
+                  parts[p] = parts[p].replace(customRe, function () {
+                    return allocMask("[CUSTOM_MASKED]", "custom");
+                  });
+                }
+              }
+              work = parts.join("");
+            }
+          }
+
+          // Restore all sentinel tokens in one pass
+          var output = work.replace(/\uE000QAT_(\d+)\uE001/g, function (_full, idxStr) {
+            return tokens[Number(idxStr)];
+          });
+
+          return {
+            output: output,
+            totalCount: tokens.length,
+            breakdown: breakdown
+          };
+        }
+
+        return {
+          sanitize: sanitize,
+          escapeRegExp: escapeRegExp
+        };
+      })();
+
+      /* -------------------- 2. JSON Formatter & Diff Core -------------------- */
+      var JsonTool = (function () {
+        function getJsonType(value) {
+          if (value === null) {
+            return "null";
+          }
+          if (Array.isArray(value)) {
+            return "array";
+          }
+          return typeof value;
+        }
+
+        function sortKeysDeep(value) {
+          if (Array.isArray(value)) {
+            return value.map(sortKeysDeep);
+          }
+          if (value !== null && typeof value === "object") {
+            var sorted = {};
+            var keys = Object.keys(value).sort();
+            for (var i = 0; i < keys.length; i++) {
+              var k = keys[i];
+              sorted[k] = sortKeysDeep(value[k]);
+            }
+            return sorted;
+          }
+          return value;
+        }
+
+        function parseWithDetails(raw) {
+          if (typeof raw !== "string" || raw.trim().length === 0) {
+            return { ok: false, value: null, error: "輸入為空，請貼上有效的 JSON。" };
+          }
+          try {
+            return { ok: true, value: JSON.parse(raw), error: null };
+          } catch (err) {
+            var message = err && err.message ? err.message : String(err);
+            var posMatch = message.match(/position\s+(\d+)/i);
+            var locationHint = "";
+            if (posMatch) {
+              var pos = Number(posMatch[1]);
+              var prefix = raw.slice(0, pos);
+              var lines = prefix.split("\n");
+              var lineNum = lines.length;
+              var colNum = lines[lines.length - 1].length + 1;
+              locationHint = "（約第 " + lineNum + " 行，第 " + colNum + " 欄）";
+            }
+            return {
+              ok: false,
+              value: null,
+              error: "JSON 語法錯誤" + locationHint + "：" + message
+            };
+          }
+        }
+
+        function formatJson(raw, options) {
+          var opts = options || {};
+          var parsed = parseWithDetails(raw);
+          if (!parsed.ok) {
+            return { ok: false, result: "", error: parsed.error };
+          }
+          var target = opts.sortKeys ? sortKeysDeep(parsed.value) : parsed.value;
+          var indent = opts.minify ? 0 : (typeof opts.indent === "number" ? opts.indent : 2);
+          return {
+            ok: true,
+            result: JSON.stringify(target, null, indent),
+            error: null
+          };
+        }
+
+        function diffValues(left, right, path, diffs) {
+          var leftType = getJsonType(left);
+          var rightType = getJsonType(right);
+
+          if (leftType !== rightType) {
+            diffs.push({
+              type: "changed",
+              path: path,
+              oldValue: left,
+              newValue: right
+            });
+            return;
+          }
+
+          if (leftType === "object") {
+            var keySet = Object.create(null);
+            var leftKeys = Object.keys(left);
+            var rightKeys = Object.keys(right);
+            var i;
+            for (i = 0; i < leftKeys.length; i++) {
+              keySet[leftKeys[i]] = true;
+            }
+            for (i = 0; i < rightKeys.length; i++) {
+              keySet[rightKeys[i]] = true;
+            }
+            var allKeys = Object.keys(keySet).sort();
+            for (i = 0; i < allKeys.length; i++) {
+              var key = allKeys[i];
+              var childPath = path === "$" ? "$." + key : path + "." + key;
+              var inLeft = Object.prototype.hasOwnProperty.call(left, key);
+              var inRight = Object.prototype.hasOwnProperty.call(right, key);
+              if (inLeft && !inRight) {
+                diffs.push({
+                  type: "removed",
+                  path: childPath,
+                  oldValue: left[key],
+                  newValue: undefined
+                });
+              } else if (!inLeft && inRight) {
+                diffs.push({
+                  type: "added",
+                  path: childPath,
+                  oldValue: undefined,
+                  newValue: right[key]
+                });
+              } else {
+                diffValues(left[key], right[key], childPath, diffs);
+              }
+            }
+            return;
+          }
+
+          if (leftType === "array") {
+            var maxLen = Math.max(left.length, right.length);
+            for (var idx = 0; idx < maxLen; idx++) {
+              var itemPath = path + "[" + idx + "]";
+              if (idx >= left.length) {
+                diffs.push({
+                  type: "added",
+                  path: itemPath,
+                  oldValue: undefined,
+                  newValue: right[idx]
+                });
+              } else if (idx >= right.length) {
+                diffs.push({
+                  type: "removed",
+                  path: itemPath,
+                  oldValue: left[idx],
+                  newValue: undefined
+                });
+              } else {
+                diffValues(left[idx], right[idx], itemPath, diffs);
+              }
+            }
+            return;
+          }
+
+          if (left !== right) {
+            diffs.push({
+              type: "changed",
+              path: path,
+              oldValue: left,
+              newValue: right
+            });
+          }
+        }
+
+        function diffJson(leftRaw, rightRaw) {
+          var leftParsed = parseWithDetails(leftRaw);
+          var rightParsed = parseWithDetails(rightRaw);
+
+          if (!leftParsed.ok || !rightParsed.ok) {
+            return {
+              ok: false,
+              leftError: leftParsed.error,
+              rightError: rightParsed.error,
+              diffs: [],
+              summary: { added: 0, removed: 0, changed: 0 }
+            };
+          }
+
+          var diffs = [];
+          diffValues(leftParsed.value, rightParsed.value, "$", diffs);
+
+          var summary = { added: 0, removed: 0, changed: 0 };
+          for (var i = 0; i < diffs.length; i++) {
+            summary[diffs[i].type] += 1;
+          }
+
+          return {
+            ok: true,
+            leftError: null,
+            rightError: null,
+            diffs: diffs,
+            summary: summary
+          };
+        }
+
+        return {
+          formatJson: formatJson,
+          sortKeysDeep: sortKeysDeep,
+          diffJson: diffJson
+        };
+      })();
+
+      /* -------------------- 3. URL & JWT Core -------------------- */
+      var UrlJwtTool = (function () {
+        function parseUrl(rawUrl) {
+          var trimmed = typeof rawUrl === "string" ? rawUrl.trim() : "";
+          if (!trimmed) {
+            return { ok: false, baseUrl: "", hash: "", params: [], warning: null, error: "請輸入 URL。" };
+          }
+          try {
+            var parsed = new URL(trimmed);
+            var params = [];
+            parsed.searchParams.forEach(function (value, key) {
+              params.push({ key: key, value: value });
+            });
+            var warning = null;
+            if (/%[0-9A-Fa-f]?[^0-9A-Fa-f]|%$/.test(parsed.search)) {
+              warning = "偵測到原始 URL 含不完整的百分比編碼，已盡量安全解析。";
+            }
+            return {
+              ok: true,
+              baseUrl: parsed.origin + parsed.pathname,
+              hash: parsed.hash,
+              params: params,
+              warning: warning,
+              error: null
+            };
+          } catch (_err) {
+            return {
+              ok: false,
+              baseUrl: "",
+              hash: "",
+              params: [],
+              warning: null,
+              error: "URL 格式無效，請確認包含完整協定（例如 https:// 或 http://）。"
+            };
+          }
+        }
+
+        function buildUrl(baseUrl, params, hash) {
+          var base = typeof baseUrl === "string" ? baseUrl.trim() : "";
+          if (!base) {
+            return { ok: false, url: "", error: "Base URL 不可為空。" };
+          }
+          try {
+            var urlObj = new URL(base);
+            var sp = new URLSearchParams();
+            var list = Array.isArray(params) ? params : [];
+            for (var i = 0; i < list.length; i++) {
+              var item = list[i];
+              var key = item && typeof item.key === "string" ? item.key : "";
+              var val = item && typeof item.value === "string" ? item.value : "";
+              if (key.length > 0 || val.length > 0) {
+                sp.append(key, val);
+              }
+            }
+            urlObj.search = sp.toString();
+            var cleanHash = typeof hash === "string" ? hash.trim() : "";
+            if (cleanHash.length > 0) {
+              urlObj.hash = cleanHash.charAt(0) === "#" ? cleanHash : "#" + cleanHash;
+            } else {
+              urlObj.hash = "";
+            }
+            return { ok: true, url: urlObj.toString(), error: null };
+          } catch (_err) {
+            return { ok: false, url: "", error: "無法組裝 URL，請確認 Base URL 格式正確。" };
+          }
+        }
+
+        function decodeBase64UrlToUtf8(segment) {
+          if (typeof segment !== "string" || segment.trim().length === 0) {
+            throw new Error("空的 Base64 內容");
+          }
+          var normalized = segment.trim().replace(/-/g, "+").replace(/_/g, "/");
+          if (!/^[A-Za-z0-9+/=]+$/.test(normalized)) {
+            throw new Error("包含非法的 Base64 字元");
+          }
+          var mod = normalized.length % 4;
+          if (mod === 1) {
+            throw new Error("Base64 長度無效");
+          }
+          if (mod === 2) {
+            normalized += "==";
+          } else if (mod === 3) {
+            normalized += "=";
+          }
+          var binary = atob(normalized);
+          var bytes = new Uint8Array(binary.length);
+          for (var i = 0; i < binary.length; i++) {
+            bytes[i] = binary.charCodeAt(i);
+          }
+          return new TextDecoder("utf-8", { fatal: false }).decode(bytes);
+        }
+
+        function formatLocalDateTime(epochSeconds) {
+          var date = new Date(epochSeconds * 1000);
+          if (Number.isNaN(date.getTime())) {
+            return null;
+          }
+          function pad2(n) {
+            return n < 10 ? "0" + n : String(n);
+          }
+          var offsetMin = -date.getTimezoneOffset();
+          var sign = offsetMin >= 0 ? "+" : "-";
+          var absMin = Math.abs(offsetMin);
+          var tz = "UTC" + sign + pad2(Math.floor(absMin / 60)) + ":" + pad2(absMin % 60);
+          return (
+            date.getFullYear() + "-" +
+            pad2(date.getMonth() + 1) + "-" +
+            pad2(date.getDate()) + " " +
+            pad2(date.getHours()) + ":" +
+            pad2(date.getMinutes()) + ":" +
+            pad2(date.getSeconds()) + " (" + tz + ")"
+          );
+        }
+
+        function inspectToken(rawInput, nowMs) {
+          var trimmed = typeof rawInput === "string" ? rawInput.trim() : "";
+          if (!trimmed) {
+            return { ok: false, mode: "empty", error: "請貼上 JWT Token 或 Base64 字串。" };
+          }
+          var cleaned = trimmed.replace(/^bearer\s+/i, "").trim();
+          var parts = cleaned.split(".");
+
+          if (parts.length === 3 || parts.length === 2) {
+            try {
+              var headerText = decodeBase64UrlToUtf8(parts[0]);
+              var payloadText = decodeBase64UrlToUtf8(parts[1]);
+              var headerObj = JSON.parse(headerText);
+              var payloadObj = JSON.parse(payloadText);
+
+              var currentMs = typeof nowMs === "number" ? nowMs : Date.now();
+              var expInfo = null;
+              if (payloadObj && typeof payloadObj === "object" && typeof payloadObj.exp === "number") {
+                var isExpired = payloadObj.exp * 1000 <= currentMs;
+                expInfo = {
+                  exp: payloadObj.exp,
+                  localTime: formatLocalDateTime(payloadObj.exp),
+                  isExpired: isExpired
+                };
+              }
+              var iatLocal =
+                payloadObj && typeof payloadObj === "object" && typeof payloadObj.iat === "number"
+                  ? formatLocalDateTime(payloadObj.iat)
+                  : null;
+
+              return {
+                ok: true,
+                mode: "jwt",
+                warning: parts.length === 2 ? "偵測到僅有 2 段內容（缺少 Signature 簽名段），已嘗試解析 Header 與 Payload。" : null,
+                header: headerObj,
+                payload: payloadObj,
+                signature: parts.length === 3 ? parts[2] : "",
+                expInfo: expInfo,
+                iatLocal: iatLocal,
+                error: null
+              };
+            } catch (_jwtErr) {
+              if (parts.length === 3) {
+                return {
+                  ok: false,
+                  mode: "jwt",
+                  error: "JWT 解析失敗：Header 或 Payload 不是合法的 Base64URL JSON。"
+                };
+              }
+            }
+          }
+
+          // Fallback: plain Base64 / Base64URL string
+          try {
+            var decodedText = decodeBase64UrlToUtf8(cleaned);
+            var prettyText = decodedText;
+            try {
+              prettyText = JSON.stringify(JSON.parse(decodedText), null, 2);
+            } catch (_notJson) {
+              // Keep raw decoded UTF-8 text
+            }
+            return {
+              ok: true,
+              mode: "base64",
+              warning: null,
+              decodedText: prettyText,
+              error: null
+            };
+          } catch (err) {
+            return {
+              ok: false,
+              mode: "invalid",
+              error: "無法解碼：輸入既非有效的 JWT，也不是合法的 Base64 / Base64URL 字串（" + (err && err.message ? err.message : "格式錯誤") + "）。"
+            };
+          }
+        }
+
+        return {
+          parseUrl: parseUrl,
+          buildUrl: buildUrl,
+          decodeBase64UrlToUtf8: decodeBase64UrlToUtf8,
+          inspectToken: inspectToken
+        };
+      })();
+
+      /* -------------------- 4. HAR Extractor Core -------------------- */
+      var HarTool = (function () {
+        function parseHar(rawText) {
+          if (typeof rawText !== "string" || rawText.trim().length === 0) {
+            return { ok: false, entries: [], error: "HAR 檔案內容為空。" };
+          }
+          var parsed;
+          try {
+            parsed = JSON.parse(rawText);
+          } catch (err) {
+            return {
+              ok: false,
+              entries: [],
+              error: "HAR 檔案不是合法的 JSON：" + (err && err.message ? err.message : String(err))
+            };
+          }
+          if (!parsed || typeof parsed !== "object" || !parsed.log || !Array.isArray(parsed.log.entries)) {
+            return { ok: false, entries: [], error: "HAR 結構無效：缺少 log.entries 陣列。" };
+          }
+
+          var rawEntries = parsed.log.entries;
+          var entries = [];
+          for (var i = 0; i < rawEntries.length; i++) {
+            var item = rawEntries[i] && typeof rawEntries[i] === "object" ? rawEntries[i] : {};
+            var req = item.request && typeof item.request === "object" ? item.request : {};
+            var res = item.response && typeof item.response === "object" ? item.response : {};
+            var content = res.content && typeof res.content === "object" ? res.content : {};
+            var postData = req.postData && typeof req.postData === "object" ? req.postData : null;
+
+            var status = typeof res.status === "number" && Number.isFinite(res.status) ? res.status : 0;
+            var rawTime = typeof item.time === "number" && Number.isFinite(item.time) && item.time >= 0 ? item.time : 0;
+            var timeMs = Math.round(rawTime * 10) / 10;
+
+            var payloadText = "";
+            if (postData) {
+              if (typeof postData.text === "string" && postData.text.length > 0) {
+                payloadText = postData.text;
+              } else if (Array.isArray(postData.params) && postData.params.length > 0) {
+                payloadText = JSON.stringify(postData.params, null, 2);
+              }
+            }
+
+            var reqHeaders = [];
+            if (Array.isArray(req.headers)) {
+              for (var h = 0; h < req.headers.length; h++) {
+                var hdr = req.headers[h];
+                if (hdr && typeof hdr.name === "string") {
+                  reqHeaders.push({
+                    name: hdr.name,
+                    value: typeof hdr.value === "string" ? hdr.value : ""
+                  });
+                }
+              }
+            }
+
+            entries.push({
+              index: i,
+              method: typeof req.method === "string" ? req.method.toUpperCase() : "GET",
+              url: typeof req.url === "string" ? req.url : "",
+              status: status,
+              statusText: typeof res.statusText === "string" ? res.statusText : "",
+              timeMs: timeMs,
+              isError: status >= 400,
+              requestHeaders: reqHeaders,
+              requestPayload: payloadText,
+              responseMime: typeof content.mimeType === "string" ? content.mimeType : "",
+              responseEncoding: typeof content.encoding === "string" ? content.encoding : "",
+              responseBody: typeof content.text === "string" ? content.text : ""
+            });
+          }
+
+          return { ok: true, entries: entries, error: null };
+        }
+
+        function filterEntries(entries, options) {
+          var list = Array.isArray(entries) ? entries : [];
+          var opts = options || {};
+          var onlyErrors = opts.onlyErrors !== undefined ? Boolean(opts.onlyErrors) : true;
+          var onlySlow = opts.onlySlow !== undefined ? Boolean(opts.onlySlow) : true;
+          var threshold = typeof opts.slowThresholdMs === "number" && Number.isFinite(opts.slowThresholdMs) && opts.slowThresholdMs >= 0
+            ? opts.slowThresholdMs
+            : 1000;
+          var keyword = typeof opts.keyword === "string" ? opts.keyword.trim().toLowerCase() : "";
+
+          var errorCount = 0;
+          var slowCount = 0;
+          var filtered = [];
+
+          for (var i = 0; i < list.length; i++) {
+            var e = list[i];
+            var isErr = Boolean(e.status >= 400);
+            var isSlow = Boolean(e.timeMs >= threshold);
+            if (isErr) {
+              errorCount += 1;
+            }
+            if (isSlow) {
+              slowCount += 1;
+            }
+
+            var matchFlag = true;
+            if (onlyErrors && onlySlow) {
+              matchFlag = isErr || isSlow;
+            } else if (onlyErrors) {
+              matchFlag = isErr;
+            } else if (onlySlow) {
+              matchFlag = isSlow;
+            }
+
+            if (matchFlag && keyword.length > 0) {
+              var hay = (e.method + " " + e.status + " " + e.url).toLowerCase();
+              matchFlag = hay.indexOf(keyword) !== -1;
+            }
+
+            if (matchFlag) {
+              filtered.push(e);
+            }
+          }
+
+          return {
+            filtered: filtered,
+            summary: {
+              totalCount: list.length,
+              errorCount: errorCount,
+              slowCount: slowCount,
+              filteredCount: filtered.length
+            }
+          };
+        }
+
+        function formatBodyPreview(text, encoding, maxChars) {
+          var limit = typeof maxChars === "number" && maxChars > 0 ? maxChars : 80000;
+          if (!text) {
+            return "（無內容）";
+          }
+          if (typeof encoding === "string" && encoding.toLowerCase() === "base64") {
+            return "[Base64 編碼二進位內容，共 " + text.length + " 字元，已略過文字展開]";
+          }
+          var formatted = text;
+          var trimmed = text.trim();
+          if (trimmed.length <= limit && (trimmed.charAt(0) === "{" || trimmed.charAt(0) === "[")) {
+            try {
+              formatted = JSON.stringify(JSON.parse(trimmed), null, 2);
+            } catch (_ignore) {
+              formatted = text;
+            }
+          }
+          if (formatted.length > limit) {
+            return formatted.slice(0, limit) + "\n...（內容超過 " + limit + " 字元，已截斷預覽）";
+          }
+          return formatted;
+        }
+
+        function buildErrorReport(entry) {
+          var lines = [];
+          lines.push("[" + entry.method + "] " + entry.status + (entry.statusText ? " " + entry.statusText : "") + " (" + entry.timeMs + " ms)");
+          lines.push("URL: " + entry.url);
+          if (Array.isArray(entry.requestHeaders) && entry.requestHeaders.length > 0) {
+            lines.push("\n--- Request Headers ---");
+            for (var i = 0; i < entry.requestHeaders.length; i++) {
+              lines.push(entry.requestHeaders[i].name + ": " + entry.requestHeaders[i].value);
+            }
+          }
+          if (entry.requestPayload) {
+            lines.push("\n--- Request Payload ---");
+            lines.push(formatBodyPreview(entry.requestPayload, "", 80000));
+          }
+          lines.push("\n--- Response Body ---");
+          lines.push(formatBodyPreview(entry.responseBody, entry.responseEncoding, 80000));
+          return lines.join("\n");
+        }
+
+        return {
+          parseHar: parseHar,
+          filterEntries: filterEntries,
+          formatBodyPreview: formatBodyPreview,
+          buildErrorReport: buildErrorReport
+        };
+      })();
+
+      /* -------------------- 5. Screenshot Redactor Core -------------------- */
+      var RedactorTool = (function () {
+        function clamp(val, min, max) {
+          return Math.max(min, Math.min(max, val));
+        }
+
+        function clientToCanvasCoords(clientX, clientY, rectLeft, rectTop, rectW, rectH, canvasW, canvasH) {
+          if (!rectW || !rectH || !canvasW || !canvasH) {
+            return { x: 0, y: 0 };
+          }
+          var scaleX = canvasW / rectW;
+          var scaleY = canvasH / rectH;
+          return {
+            x: clamp((clientX - rectLeft) * scaleX, 0, canvasW),
+            y: clamp((clientY - rectTop) * scaleY, 0, canvasH)
+          };
+        }
+
+        function normalizeRect(startX, startY, endX, endY, maxW, maxH) {
+          var x1 = clamp(Math.min(startX, endX), 0, maxW);
+          var y1 = clamp(Math.min(startY, endY), 0, maxH);
+          var x2 = clamp(Math.max(startX, endX), 0, maxW);
+          var y2 = clamp(Math.max(startY, endY), 0, maxH);
+          var x = Math.floor(x1);
+          var y = Math.floor(y1);
+          var w = Math.round(x2 - x1);
+          var h = Math.round(y2 - y1);
+          return {
+            x: x,
+            y: y,
+            w: w,
+            h: h,
+            valid: w >= 2 && h >= 2
+          };
+        }
+
+        function pixelateImageData(data, width, height, blockSize) {
+          var size = typeof blockSize === "number" && blockSize >= 2 ? Math.floor(blockSize) : 10;
+          for (var by = 0; by < height; by += size) {
+            for (var bx = 0; bx < width; bx += size) {
+              var rSum = 0;
+              var gSum = 0;
+              var bSum = 0;
+              var aSum = 0;
+              var count = 0;
+              var maxY = Math.min(by + size, height);
+              var maxX = Math.min(bx + size, width);
+              var py;
+              var px;
+              var offset;
+              for (py = by; py < maxY; py++) {
+                for (px = bx; px < maxX; px++) {
+                  offset = (py * width + px) * 4;
+                  rSum += data[offset];
+                  gSum += data[offset + 1];
+                  bSum += data[offset + 2];
+                  aSum += data[offset + 3];
+                  count += 1;
+                }
+              }
+              if (count === 0) {
+                continue;
+              }
+              var rAvg = Math.round(rSum / count);
+              var gAvg = Math.round(gSum / count);
+              var bAvg = Math.round(bSum / count);
+              var aAvg = Math.round(aSum / count);
+              for (py = by; py < maxY; py++) {
+                for (px = bx; px < maxX; px++) {
+                  offset = (py * width + px) * 4;
+                  data[offset] = rAvg;
+                  data[offset + 1] = gAvg;
+                  data[offset + 2] = bAvg;
+                  data[offset + 3] = aAvg;
+                }
+              }
+            }
+          }
+          return data;
+        }
+
+        return {
+          clientToCanvasCoords: clientToCanvasCoords,
+          normalizeRect: normalizeRect,
+          pixelateImageData: pixelateImageData
+        };
+      })();
+
+      /* -------------------- 6. Jira Ticket Builder Core -------------------- */
+      var JiraTool = (function () {
+        function buildMarkdown(data) {
+          var d = data || {};
+          var moduleTag = typeof d.moduleTag === "string" ? d.moduleTag.trim() : "[Frontend]";
+          var title = typeof d.title === "string" ? d.title.trim() : "";
+          var env = typeof d.env === "string" ? d.env.trim() : "Staging";
+          var browser = typeof d.browser === "string" ? d.browser.trim() : "Chrome";
+          var os = typeof d.os === "string" ? d.os.trim() : "Windows";
+          var version = typeof d.version === "string" ? d.version.trim() : "";
+          var severity = typeof d.severity === "string" ? d.severity.trim() : "Major";
+          var preconditions = typeof d.preconditions === "string" ? d.preconditions.trim() : "";
+          var expected = typeof d.expected === "string" ? d.expected.trim() : "";
+          var actual = typeof d.actual === "string" ? d.actual.trim() : "";
+          var logs = typeof d.logs === "string" ? d.logs.trim() : "";
+          var rawSteps = Array.isArray(d.steps) ? d.steps : [];
+
+          var cleanSteps = [];
+          for (var i = 0; i < rawSteps.length; i++) {
+            var s = typeof rawSteps[i] === "string" ? rawSteps[i].trim() : "";
+            if (s.length > 0) {
+              cleanSteps.push(s);
+            }
+          }
+
+          var lines = [];
+          lines.push("### 標題");
+          lines.push(moduleTag + (title ? " " + title : " （尚未填寫問題簡述）"));
+          lines.push("");
+          lines.push("### 測試環境與嚴重程度");
+          lines.push("- **Severity**: " + severity);
+          lines.push("- **Environment**: " + env + (version ? " (" + version + ")" : ""));
+          lines.push("- **Browser / OS**: " + browser + " / " + os);
+
+          if (preconditions) {
+            lines.push("");
+            lines.push("### 前置條件（Preconditions）");
+            lines.push(preconditions);
+          }
+
+          lines.push("");
+          lines.push("### 重現步驟（Steps to Reproduce）");
+          if (cleanSteps.length > 0) {
+            for (var k = 0; k < cleanSteps.length; k++) {
+              lines.push((k + 1) + ". " + cleanSteps[k]);
+            }
+          } else {
+            lines.push("1. （尚未填寫步驟）");
+          }
+
+          lines.push("");
+          lines.push("### 預期結果（Expected Result）");
+          lines.push(expected || "（尚未填寫預期結果）");
+
+          lines.push("");
+          lines.push("### 實際結果（Actual Result）");
+          lines.push(actual || "（尚未填寫實際結果）");
+
+          if (logs) {
+            lines.push("");
+            lines.push("### 補充 Log / 錯誤代碼");
+            lines.push("```text");
+            lines.push(logs);
+            lines.push("```");
+          }
+
+          return lines.join("\n");
+        }
+
+        return {
+          buildMarkdown: buildMarkdown
+        };
+      })();
+
+      /* Expose pure core for unit testing */
+      window.QAToolkitCore = {
+        Sanitizer: Sanitizer,
+        JsonTool: JsonTool,
+        UrlJwtTool: UrlJwtTool,
+        HarTool: HarTool,
+        RedactorTool: RedactorTool,
+        JiraTool: JiraTool
+      };
+
+      /* =====================================================================
+       * UI Controller Layer (Strict textContent rendering, zero innerHTML XSS)
+       * ===================================================================== */
+
+      function debounce(fn, delayMs) {
+        var timer = null;
+        return function () {
+          var args = arguments;
+          var ctx = this;
+          if (timer !== null) {
+            clearTimeout(timer);
+          }
+          timer = setTimeout(function () {
+            timer = null;
+            fn.apply(ctx, args);
+          }, delayMs);
+        };
+      }
+
+      function showStatus(el, type, message) {
+        el.className = "status-msg";
+        if (!message) {
+          el.textContent = "";
+          return;
+        }
+        el.classList.add("visible", type);
+        el.textContent = message;
+      }
+
+      function fallbackCopyText(text) {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        ta.style.left = "-9999px";
+        ta.style.top = "0";
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        var copied = false;
+        try {
+          copied = document.execCommand("copy");
+        } catch (_err) {
+          copied = false;
+        }
+        document.body.removeChild(ta);
+        return copied;
+      }
+
+      function copyToClipboard(text, feedbackBtn, statusEl) {
+        if (!text) {
+          if (statusEl) {
+            showStatus(statusEl, "warn", "目前沒有可複製的內容。");
+          }
+          return Promise.resolve(false);
+        }
+
+        function onSuccess() {
+          if (feedbackBtn) {
+            var origText = feedbackBtn.getAttribute("data-orig-label") || feedbackBtn.textContent;
+            feedbackBtn.setAttribute("data-orig-label", origText);
+            feedbackBtn.textContent = "已複製 ✓";
+            setTimeout(function () {
+              feedbackBtn.textContent = origText;
+            }, 1800);
+          }
+          if (statusEl) {
+            showStatus(statusEl, "ok", "已成功複製到剪貼簿。");
+          }
+          return true;
+        }
+
+        function onFailure() {
+          if (statusEl) {
+            showStatus(statusEl, "error", "複製失敗，請手動選取內容按 Ctrl+C。");
+          }
+          return false;
+        }
+
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          return navigator.clipboard.writeText(text).then(onSuccess, function () {
+            return fallbackCopyText(text) ? onSuccess() : onFailure();
+          });
+        }
+        return Promise.resolve(fallbackCopyText(text) ? onSuccess() : onFailure());
+      }
+
+      /* -------------------- Theme Toggle (Memory-Only, Zero Storage) -------------------- */
+      var themeToggleBtn = document.getElementById("btn-theme-toggle");
+      var currentTheme =
+        window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches
+          ? "light"
+          : "dark";
+
+      function applyTheme(theme) {
+        currentTheme = theme === "light" ? "light" : "dark";
+        document.documentElement.dataset.theme = currentTheme;
+        if (themeToggleBtn) {
+          themeToggleBtn.textContent = currentTheme === "light" ? "淺色模式" : "深色模式";
+        }
+      }
+
+      applyTheme(currentTheme);
+      if (themeToggleBtn) {
+        themeToggleBtn.addEventListener("click", function () {
+          applyTheme(currentTheme === "dark" ? "light" : "dark");
+        });
+      }
+
+      /* -------------------- Tab Navigation -------------------- */
+      var tabButtons = document.querySelectorAll(".tab-btn");
+      var tabPanels = document.querySelectorAll(".tab-panel");
+
+      function activateTab(tabName) {
+        for (var i = 0; i < tabButtons.length; i++) {
+          var btn = tabButtons[i];
+          var isSelected = btn.getAttribute("data-tab") === tabName;
+          btn.setAttribute("aria-selected", isSelected ? "true" : "false");
+        }
+        for (var j = 0; j < tabPanels.length; j++) {
+          var panel = tabPanels[j];
+          if (panel.id === "panel-" + tabName) {
+            panel.classList.add("active");
+          } else {
+            panel.classList.remove("active");
+          }
+        }
+      }
+
+      for (var t = 0; t < tabButtons.length; t++) {
+        tabButtons[t].addEventListener("click", function () {
+          activateTab(this.getAttribute("data-tab"));
+        });
+      }
+
+      /* -------------------- Tab 1: Sanitizer UI -------------------- */
+      var sanitizerInput = document.getElementById("sanitizer-input");
+      var sanitizerOutput = document.getElementById("sanitizer-output");
+      var sanitizerCustom = document.getElementById("sanitizer-custom-keywords");
+      var sanitizerCountText = document.getElementById("sanitizer-count-text");
+      var sanitizerBreakdown = document.getElementById("sanitizer-breakdown");
+      var sanitizerStatus = document.getElementById("sanitizer-status");
+      var sanitizerCopyBtn = document.getElementById("btn-sanitizer-copy");
+      var sanitizerClearBtn = document.getElementById("btn-sanitizer-clear");
+      var ruleCheckboxes = document.querySelectorAll("#sanitizer-rules input[type='checkbox']");
+
+      var BREAKDOWN_LABELS = {
+        jwt: "JWT",
+        authHeader: "Bearer/Auth",
+        jsonSecret: "JSON 敏感值",
+        urlParam: "URL 參數",
+        ipv4: "IP",
+        email: "Email",
+        twPhone: "手機",
+        internalHost: "內網網域",
+        custom: "自訂關鍵字"
+      };
+
+      function runSanitizerUI() {
+        var opts = { customKeywords: sanitizerCustom.value };
+        for (var i = 0; i < ruleCheckboxes.length; i++) {
+          var cb = ruleCheckboxes[i];
+          opts[cb.getAttribute("data-rule")] = cb.checked;
+        }
+        var res = Sanitizer.sanitize(sanitizerInput.value, opts);
+        sanitizerOutput.value = res.output;
+        sanitizerCountText.textContent = "本次共遮罩 " + res.totalCount + " 處敏感資訊";
+
+        var detailParts = [];
+        var keys = Object.keys(BREAKDOWN_LABELS);
+        for (var k = 0; k < keys.length; k++) {
+          var key = keys[k];
+          if (res.breakdown[key] > 0) {
+            detailParts.push(BREAKDOWN_LABELS[key] + ": " + res.breakdown[key]);
+          }
+        }
+        sanitizerBreakdown.textContent = detailParts.length > 0 ? detailParts.join(" | ") : "尚未偵測到敏感資訊";
+      }
+
+      var debouncedSanitizer = debounce(runSanitizerUI, 60);
+      sanitizerInput.addEventListener("input", debouncedSanitizer);
+      sanitizerCustom.addEventListener("input", debouncedSanitizer);
+      for (var r = 0; r < ruleCheckboxes.length; r++) {
+        ruleCheckboxes[r].addEventListener("change", runSanitizerUI);
+      }
+      var sanitizerCopyInlineBtn = document.getElementById("btn-sanitizer-copy-inline");
+      var sanitizerSampleBtn = document.getElementById("btn-sanitizer-sample");
+      var SANITIZER_SAMPLE_LOG = [
+        "2026-12-16T11:20:01Z ERROR [GatewayService v2.4.1] Upstream timeout",
+        "Client-IP: 192.168.10.42 -> Node: 10.24.8.15",
+        "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyXzEwMSIsIm5hbWUiOiLmuKzoqabkurrlk6EiLCJyb2xlIjoiYWRtaW4iLCJleHAiOjE3MDAwMDAwMDB9.dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk",
+        "Callback: https://staging.acme-corp.internal/cb?token=tok_abc987&page=2#done",
+        "Contact: qa.tester@acme-corp.internal | Phone: 0912-345-678",
+        'Payload: {"user":"tester","password":"SuperSecret!2026","api_key":"ak_live_443322"}'
+      ].join("\n");
+
+      sanitizerCopyBtn.addEventListener("click", function () {
+        runSanitizerUI();
+        copyToClipboard(sanitizerOutput.value, sanitizerCopyBtn, sanitizerStatus);
+      });
+      if (sanitizerCopyInlineBtn) {
+        sanitizerCopyInlineBtn.addEventListener("click", function () {
+          runSanitizerUI();
+          copyToClipboard(sanitizerOutput.value, sanitizerCopyInlineBtn, sanitizerStatus);
+        });
+      }
+      if (sanitizerSampleBtn) {
+        sanitizerSampleBtn.addEventListener("click", function () {
+          sanitizerCustom.value = "GatewayService";
+          sanitizerInput.value = SANITIZER_SAMPLE_LOG;
+          runSanitizerUI();
+          showStatus(sanitizerStatus, "ok", "已載入離線測試範例並完成即時過濾。");
+        });
+      }
+      sanitizerClearBtn.addEventListener("click", function () {
+        sanitizerInput.value = "";
+        sanitizerOutput.value = "";
+        showStatus(sanitizerStatus, "", "");
+        runSanitizerUI();
+      });
+
+      /* -------------------- Tab 2: JSON Formatter & Diff UI -------------------- */
+      var jsonModeButtons = document.querySelectorAll("[data-json-mode]");
+      var jsonFormatSection = document.getElementById("json-format-section");
+      var jsonDiffSection = document.getElementById("json-diff-section");
+      var jsonSingleInput = document.getElementById("json-single-input");
+      var jsonSingleOutput = document.getElementById("json-single-output");
+      var jsonFormatStatus = document.getElementById("json-format-status");
+      var jsonDiffLeft = document.getElementById("json-diff-left");
+      var jsonDiffRight = document.getElementById("json-diff-right");
+      var jsonDiffStatus = document.getElementById("json-diff-status");
+      var jsonDiffSummary = document.getElementById("json-diff-summary");
+      var jsonDiffResult = document.getElementById("json-diff-result");
+
+      for (var m = 0; m < jsonModeButtons.length; m++) {
+        jsonModeButtons[m].addEventListener("click", function () {
+          var mode = this.getAttribute("data-json-mode");
+          for (var idx = 0; idx < jsonModeButtons.length; idx++) {
+            jsonModeButtons[idx].classList.toggle("active", jsonModeButtons[idx].getAttribute("data-json-mode") === mode);
+          }
+          jsonFormatSection.classList.toggle("hidden", mode !== "format");
+          jsonDiffSection.classList.toggle("hidden", mode !== "diff");
+        });
+      }
+
+      function handleJsonFormat(opts, successMsg) {
+        var res = JsonTool.formatJson(jsonSingleInput.value, opts);
+        if (!res.ok) {
+          jsonSingleOutput.value = "";
+          showStatus(jsonFormatStatus, "error", res.error);
+          return;
+        }
+        jsonSingleOutput.value = res.result;
+        showStatus(jsonFormatStatus, "ok", successMsg);
+      }
+
+      document.getElementById("btn-json-sample").addEventListener("click", function () {
+        if (!jsonDiffSection.classList.contains("hidden")) {
+          jsonDiffLeft.value = JSON.stringify(
+            { status: 200, user: { id: 101, role: "qa", legacyFlag: true }, items: ["a", "b"] },
+            null,
+            2
+          );
+          jsonDiffRight.value = JSON.stringify(
+            { status: "200", user: { id: 101, role: "admin", active: true }, items: ["a", "b", "c"] },
+            null,
+            2
+          );
+          renderJsonDiff();
+        } else {
+          jsonSingleInput.value = '{"z":1,"service":"checkout","meta":{"env":"staging","retry":3},"a":true}';
+          handleJsonFormat({ indent: 2, sortKeys: false, minify: false }, "已載入範例並完成美化縮排。");
+        }
+      });
+
+      document.getElementById("btn-json-beautify").addEventListener("click", function () {
+        handleJsonFormat({ indent: 2, sortKeys: false, minify: false }, "已完成美化縮排（2 spaces）。");
+      });
+      document.getElementById("btn-json-minify").addEventListener("click", function () {
+        handleJsonFormat({ minify: true, sortKeys: false }, "已完成 JSON 壓縮（Minify）。");
+      });
+      document.getElementById("btn-json-sort").addEventListener("click", function () {
+        handleJsonFormat({ indent: 2, sortKeys: true, minify: false }, "已完成美化並依字母排序 Key。");
+      });
+      var jsonCopyBtn = document.getElementById("btn-json-copy");
+      jsonCopyBtn.addEventListener("click", function () {
+        copyToClipboard(jsonSingleOutput.value, jsonCopyBtn, jsonFormatStatus);
+      });
+      document.getElementById("btn-json-clear").addEventListener("click", function () {
+        jsonSingleInput.value = "";
+        jsonSingleOutput.value = "";
+        showStatus(jsonFormatStatus, "", "");
+      });
+
+      function renderJsonDiff() {
+        var res = JsonTool.diffJson(jsonDiffLeft.value, jsonDiffRight.value);
+        jsonDiffSummary.textContent = "";
+        jsonDiffResult.textContent = "";
+
+        if (!res.ok) {
+          var errors = [];
+          if (res.leftError) {
+            errors.push("左側 " + res.leftError);
+          }
+          if (res.rightError) {
+            errors.push("右側 " + res.rightError);
+          }
+          showStatus(jsonDiffStatus, "error", errors.join(" | "));
+          var errRow = document.createElement("div");
+          errRow.className = "diff-item empty";
+          errRow.textContent = "請修正 JSON 語法錯誤後重新比對。";
+          jsonDiffResult.appendChild(errRow);
+          return;
+        }
+
+        showStatus(jsonDiffStatus, "ok", "比對完成，共發現 " + res.diffs.length + " 處差異。");
+
+        var pillAdded = document.createElement("span");
+        pillAdded.className = "pill added";
+        pillAdded.textContent = "+ 新增：" + res.summary.added;
+
+        var pillRemoved = document.createElement("span");
+        pillRemoved.className = "pill removed";
+        pillRemoved.textContent = "- 刪除：" + res.summary.removed;
+
+        var pillChanged = document.createElement("span");
+        pillChanged.className = "pill changed";
+        pillChanged.textContent = "~ 變更：" + res.summary.changed;
+
+        jsonDiffSummary.appendChild(pillAdded);
+        jsonDiffSummary.appendChild(pillRemoved);
+        jsonDiffSummary.appendChild(pillChanged);
+
+        if (res.diffs.length === 0) {
+          var sameRow = document.createElement("div");
+          sameRow.className = "diff-item empty";
+          sameRow.textContent = "兩段 JSON 結構與數值完全一致（無差異）。";
+          jsonDiffResult.appendChild(sameRow);
+          return;
+        }
+
+        for (var i = 0; i < res.diffs.length; i++) {
+          var d = res.diffs[i];
+          var row = document.createElement("div");
+          row.className = "diff-item " + d.type;
+          if (d.type === "added") {
+            row.textContent = "[新增] " + d.path + " = " + JSON.stringify(d.newValue);
+          } else if (d.type === "removed") {
+            row.textContent = "[刪除] " + d.path + " (原值: " + JSON.stringify(d.oldValue) + ")";
+          } else {
+            row.textContent = "[變更] " + d.path + " : " + JSON.stringify(d.oldValue) + " → " + JSON.stringify(d.newValue);
+          }
+          jsonDiffResult.appendChild(row);
+        }
+      }
+
+      document.getElementById("btn-json-run-diff").addEventListener("click", renderJsonDiff);
+      document.getElementById("btn-json-diff-clear").addEventListener("click", function () {
+        jsonDiffLeft.value = "";
+        jsonDiffRight.value = "";
+        jsonDiffSummary.textContent = "";
+        jsonDiffResult.textContent = "";
+        var emptyRow = document.createElement("div");
+        emptyRow.className = "diff-item empty";
+        emptyRow.textContent = "貼入左右兩段 JSON 並點擊「執行結構與數值比對」";
+        jsonDiffResult.appendChild(emptyRow);
+        showStatus(jsonDiffStatus, "", "");
+      });
+
+      /* -------------------- Tab 3: URL & JWT Inspector UI -------------------- */
+      var urlRawInput = document.getElementById("url-raw-input");
+      var urlBaseInput = document.getElementById("url-base-input");
+      var urlHashInput = document.getElementById("url-hash-input");
+      var urlParamsTbody = document.getElementById("url-params-tbody");
+      var urlBuiltOutput = document.getElementById("url-built-output");
+      var urlStatus = document.getElementById("url-status");
+      var urlCopyBtn = document.getElementById("btn-url-copy");
+
+      function readParamsFromTable() {
+        var rows = urlParamsTbody.querySelectorAll("tr");
+        var list = [];
+        for (var i = 0; i < rows.length; i++) {
+          var keyInput = rows[i].querySelector(".param-key-input");
+          var valInput = rows[i].querySelector(".param-val-input");
+          if (keyInput && valInput) {
+            list.push({ key: keyInput.value, value: valInput.value });
+          }
+        }
+        return list;
+      }
+
+      function rebuildUrlUI() {
+        var res = UrlJwtTool.buildUrl(urlBaseInput.value, readParamsFromTable(), urlHashInput.value);
+        if (!res.ok) {
+          urlBuiltOutput.value = "";
+          if (urlBaseInput.value.trim()) {
+            showStatus(urlStatus, "error", res.error);
+          }
+          return;
+        }
+        urlBuiltOutput.value = res.url;
+      }
+
+      function appendParamRow(key, value) {
+        var tr = document.createElement("tr");
+
+        var tdKey = document.createElement("td");
+        var keyInput = document.createElement("input");
+        keyInput.type = "text";
+        keyInput.className = "param-key-input";
+        keyInput.value = key;
+        keyInput.addEventListener("input", rebuildUrlUI);
+        tdKey.appendChild(keyInput);
+
+        var tdVal = document.createElement("td");
+        var valInput = document.createElement("input");
+        valInput.type = "text";
+        valInput.className = "param-val-input";
+        valInput.value = value;
+        valInput.addEventListener("input", rebuildUrlUI);
+        tdVal.appendChild(valInput);
+
+        var tdAction = document.createElement("td");
+        var delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn danger";
+        delBtn.textContent = "刪除";
+        delBtn.addEventListener("click", function () {
+          tr.remove();
+          rebuildUrlUI();
+        });
+        tdAction.appendChild(delBtn);
+
+        tr.appendChild(tdKey);
+        tr.appendChild(tdVal);
+        tr.appendChild(tdAction);
+        urlParamsTbody.appendChild(tr);
+      }
+
+      function handleUrlRawInput() {
+        var raw = urlRawInput.value;
+        urlParamsTbody.textContent = "";
+        if (!raw.trim()) {
+          urlBaseInput.value = "";
+          urlHashInput.value = "";
+          urlBuiltOutput.value = "";
+          showStatus(urlStatus, "", "");
+          return;
+        }
+        var res = UrlJwtTool.parseUrl(raw);
+        if (!res.ok) {
+          urlBaseInput.value = "";
+          urlHashInput.value = "";
+          urlBuiltOutput.value = "";
+          showStatus(urlStatus, "error", res.error);
+          return;
+        }
+        urlBaseInput.value = res.baseUrl;
+        urlHashInput.value = res.hash;
+        for (var i = 0; i < res.params.length; i++) {
+          appendParamRow(res.params[i].key, res.params[i].value);
+        }
+        if (res.warning) {
+          showStatus(urlStatus, "warn", res.warning);
+        } else {
+          showStatus(urlStatus, "ok", "已解析 " + res.params.length + " 組 Query 參數。");
+        }
+        rebuildUrlUI();
+      }
+
+      urlRawInput.addEventListener("input", handleUrlRawInput);
+      urlBaseInput.addEventListener("input", rebuildUrlUI);
+      urlHashInput.addEventListener("input", rebuildUrlUI);
+      document.getElementById("btn-url-add-param").addEventListener("click", function () {
+        appendParamRow("", "");
+        rebuildUrlUI();
+      });
+      urlCopyBtn.addEventListener("click", function () {
+        copyToClipboard(urlBuiltOutput.value, urlCopyBtn, urlStatus);
+      });
+      document.getElementById("btn-url-sample").addEventListener("click", function () {
+        urlRawInput.value = "https://api.example.local/v1/search?q=%E6%B8%AC%E8%A9%A6%20QA&tag=alpha&tag=beta&page=1#results";
+        handleUrlRawInput();
+      });
+
+      /* JWT / Base64 UI */
+      var jwtInput = document.getElementById("jwt-input");
+      var jwtMeta = document.getElementById("jwt-meta");
+      var jwtStatus = document.getElementById("jwt-status");
+      var jwtHeaderOutput = document.getElementById("jwt-header-output");
+      var jwtPayloadOutput = document.getElementById("jwt-payload-output");
+
+      function handleJwtInput() {
+        jwtMeta.textContent = "";
+        jwtHeaderOutput.textContent = "";
+        jwtPayloadOutput.textContent = "";
+
+        if (!jwtInput.value.trim()) {
+          showStatus(jwtStatus, "", "");
+          return;
+        }
+
+        var res = UrlJwtTool.inspectToken(jwtInput.value);
+        if (!res.ok) {
+          showStatus(jwtStatus, "error", res.error);
+          return;
+        }
+
+        if (res.mode === "jwt") {
+          jwtHeaderOutput.textContent = JSON.stringify(res.header, null, 2);
+          jwtPayloadOutput.textContent = JSON.stringify(res.payload, null, 2);
+
+          if (res.expInfo) {
+            var expPill = document.createElement("span");
+            expPill.className = "pill " + (res.expInfo.isExpired ? "removed" : "added");
+            expPill.textContent = (res.expInfo.isExpired ? "已過期" : "有效中") + " | exp: " + res.expInfo.localTime;
+            jwtMeta.appendChild(expPill);
+          } else {
+            var noExpPill = document.createElement("span");
+            noExpPill.className = "badge";
+            noExpPill.textContent = "未包含 exp 過期時間欄位";
+            jwtMeta.appendChild(noExpPill);
+          }
+
+          if (res.iatLocal) {
+            var iatPill = document.createElement("span");
+            iatPill.className = "badge";
+            iatPill.textContent = "iat: " + res.iatLocal;
+            jwtMeta.appendChild(iatPill);
+          }
+
+          if (res.warning) {
+            showStatus(jwtStatus, "warn", res.warning);
+          } else {
+            showStatus(jwtStatus, "ok", "已於本地端完成 JWT 解碼。");
+          }
+        } else {
+          jwtHeaderOutput.textContent = res.decodedText;
+          jwtPayloadOutput.textContent = "（Base64 純文字解碼模式）";
+          showStatus(jwtStatus, "ok", "已於本地端完成 Base64 / Base64URL 解碼。");
+        }
+      }
+
+      jwtInput.addEventListener("input", handleJwtInput);
+      document.getElementById("btn-jwt-sample").addEventListener("click", function () {
+        jwtInput.value =
+          "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9." +
+          "eyJzdWIiOiJ1c2VyXzEwMSIsIm5hbWUiOiLmuKzoqabkurrlk6EiLCJyb2xlIjoiYWRtaW4iLCJleHAiOjE3MDAwMDAwMDB9." +
+          "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
+        handleJwtInput();
+      });
+      document.getElementById("btn-jwt-clear").addEventListener("click", function () {
+        jwtInput.value = "";
+        handleJwtInput();
+      });
+
+      /* -------------------- Tab 4: HAR Extractor UI -------------------- */
+      var harDropzone = document.getElementById("har-dropzone");
+      var harFileInput = document.getElementById("har-file-input");
+      var harSelectBtn = document.getElementById("btn-har-select");
+      var harClearBtn = document.getElementById("btn-har-clear");
+      var harFilterError = document.getElementById("har-filter-error");
+      var harFilterSlow = document.getElementById("har-filter-slow");
+      var harSlowThreshold = document.getElementById("har-slow-threshold");
+      var harSearchInput = document.getElementById("har-search-input");
+      var harSummaryText = document.getElementById("har-summary-text");
+      var harSummaryDetail = document.getElementById("har-summary-detail");
+      var harStatus = document.getElementById("har-status");
+      var harList = document.getElementById("har-list");
+
+      var loadedHarEntries = [];
+      var loadedHarFilename = "";
+
+      function sendTextToTab1Sanitizer(text) {
+        sanitizerInput.value = text;
+        runSanitizerUI();
+        activateTab("sanitizer");
+        showStatus(sanitizerStatus, "ok", "已從 Tab 4 載入封包並完成即時資安過濾，請檢視右側安全輸出。");
+      }
+
+      function renderHarList() {
+        harList.textContent = "";
+        if (loadedHarEntries.length === 0) {
+          harSummaryText.textContent = "尚未載入 .har 檔案";
+          harSummaryDetail.textContent = "總請求: 0 | 失敗 (>=400): 0 | 慢速: 0";
+          var emptyDiv = document.createElement("div");
+          emptyDiv.className = "diff-item empty";
+          emptyDiv.textContent = "載入 .har 檔案後，將自動列出符合條件的失敗或慢速 API 請求";
+          harList.appendChild(emptyDiv);
+          return;
+        }
+
+        var thresholdVal = Number(harSlowThreshold.value);
+        if (!Number.isFinite(thresholdVal) || thresholdVal < 0) {
+          thresholdVal = 1000;
+        }
+
+        var res = HarTool.filterEntries(loadedHarEntries, {
+          onlyErrors: harFilterError.checked,
+          onlySlow: harFilterSlow.checked,
+          slowThresholdMs: thresholdVal,
+          keyword: harSearchInput.value
+        });
+
+        harSummaryText.textContent =
+          (loadedHarFilename ? loadedHarFilename + " — " : "") +
+          "顯示 " + res.summary.filteredCount + " / " + res.summary.totalCount + " 筆請求";
+        harSummaryDetail.textContent =
+          "總請求: " + res.summary.totalCount +
+          " | 失敗 (>=400): " + res.summary.errorCount +
+          " | 慢速 (>=" + thresholdVal + "ms): " + res.summary.slowCount;
+
+        if (res.filtered.length === 0) {
+          var noMatch = document.createElement("div");
+          noMatch.className = "diff-item empty";
+          noMatch.textContent = "目前篩選條件下沒有符合的請求。";
+          harList.appendChild(noMatch);
+          return;
+        }
+
+        for (var i = 0; i < res.filtered.length; i++) {
+          (function (entry) {
+            var card = document.createElement("div");
+            card.className = "har-entry";
+
+            var row = document.createElement("div");
+            row.className = "har-row";
+
+            var methodSpan = document.createElement("span");
+            methodSpan.className = "har-method";
+            methodSpan.textContent = "[" + entry.method + "]";
+
+            var statusSpan = document.createElement("span");
+            statusSpan.className = "har-status " + (entry.status >= 400 ? "err" : "ok");
+            statusSpan.textContent = String(entry.status);
+
+            var timeSpan = document.createElement("span");
+            timeSpan.className = "har-time" + (entry.timeMs >= thresholdVal ? " slow" : "");
+            timeSpan.textContent = entry.timeMs + " ms";
+
+            var urlSpan = document.createElement("span");
+            urlSpan.className = "har-url";
+            urlSpan.textContent = entry.url;
+
+            row.appendChild(methodSpan);
+            row.appendChild(statusSpan);
+            row.appendChild(timeSpan);
+            row.appendChild(urlSpan);
+
+            var detail = document.createElement("div");
+            detail.className = "har-detail hidden";
+            var detailRendered = false;
+
+            row.addEventListener("click", function () {
+              var willShow = detail.classList.contains("hidden");
+              detail.classList.toggle("hidden", !willShow);
+              if (willShow && !detailRendered) {
+                detailRendered = true;
+                var actions = document.createElement("div");
+                actions.className = "har-detail-actions";
+
+                var sendBtn = document.createElement("button");
+                sendBtn.type = "button";
+                sendBtn.className = "btn primary har-btn-send-tab1";
+                sendBtn.textContent = "傳送至 Tab 1 資安過濾器（建議先去敏）";
+                sendBtn.addEventListener("click", function (ev) {
+                  ev.stopPropagation();
+                  sendTextToTab1Sanitizer(HarTool.buildErrorReport(entry));
+                });
+
+                var copyRawBtn = document.createElement("button");
+                copyRawBtn.type = "button";
+                copyRawBtn.className = "btn warn-subtle har-btn-copy-raw";
+                copyRawBtn.textContent = "複製原始錯誤資訊（未脫敏）";
+                copyRawBtn.addEventListener("click", function (ev) {
+                  ev.stopPropagation();
+                  copyToClipboard(HarTool.buildErrorReport(entry), copyRawBtn, harStatus);
+                });
+
+                actions.appendChild(sendBtn);
+                actions.appendChild(copyRawBtn);
+                detail.appendChild(actions);
+
+                var grid = document.createElement("div");
+                grid.className = "grid-2";
+
+                var leftBox = document.createElement("div");
+                var leftLabel = document.createElement("label");
+                leftLabel.className = "field-label";
+                leftLabel.textContent = "Request Payload";
+                var leftPre = document.createElement("pre");
+                leftPre.className = "code-box";
+                leftPre.textContent = HarTool.formatBodyPreview(entry.requestPayload, "", 80000);
+                leftBox.appendChild(leftLabel);
+                leftBox.appendChild(leftPre);
+
+                var rightBox = document.createElement("div");
+                var rightLabel = document.createElement("label");
+                rightLabel.className = "field-label";
+                rightLabel.textContent = "Response Body";
+                var rightPre = document.createElement("pre");
+                rightPre.className = "code-box";
+                rightPre.textContent = HarTool.formatBodyPreview(entry.responseBody, entry.responseEncoding, 80000);
+                rightBox.appendChild(rightLabel);
+                rightBox.appendChild(rightPre);
+
+                grid.appendChild(leftBox);
+                grid.appendChild(rightBox);
+                detail.appendChild(grid);
+              }
+            });
+
+            card.appendChild(row);
+            card.appendChild(detail);
+            harList.appendChild(card);
+          })(res.filtered[i]);
+        }
+      }
+
+      function loadHarText(text, filename) {
+        var parsed = HarTool.parseHar(text);
+        if (!parsed.ok) {
+          loadedHarEntries = [];
+          loadedHarFilename = "";
+          renderHarList();
+          showStatus(harStatus, "error", parsed.error);
+          return;
+        }
+        loadedHarEntries = parsed.entries;
+        loadedHarFilename = filename || "uploaded.har";
+        renderHarList();
+        showStatus(harStatus, "ok", "已於本地端解析完成，共 " + parsed.entries.length + " 筆請求。");
+      }
+
+      function handleHarFile(file) {
+        if (!file) {
+          return;
+        }
+        var reader = new FileReader();
+        reader.onload = function () {
+          loadHarText(typeof reader.result === "string" ? reader.result : "", file.name);
+        };
+        reader.onerror = function () {
+          showStatus(harStatus, "error", "讀取檔案失敗，請確認檔案可存取。");
+        };
+        reader.readAsText(file);
+      }
+
+      harSelectBtn.addEventListener("click", function () {
+        harFileInput.click();
+      });
+      harDropzone.addEventListener("click", function () {
+        harFileInput.click();
+      });
+      harDropzone.addEventListener("keydown", function (ev) {
+        if (ev.key === "Enter" || ev.key === " ") {
+          ev.preventDefault();
+          harFileInput.click();
+        }
+      });
+      harFileInput.addEventListener("change", function () {
+        if (harFileInput.files && harFileInput.files[0]) {
+          handleHarFile(harFileInput.files[0]);
+          harFileInput.value = "";
+        }
+      });
+      harDropzone.addEventListener("dragover", function (ev) {
+        ev.preventDefault();
+        harDropzone.classList.add("dragover");
+      });
+      harDropzone.addEventListener("dragleave", function () {
+        harDropzone.classList.remove("dragover");
+      });
+      harDropzone.addEventListener("drop", function (ev) {
+        ev.preventDefault();
+        harDropzone.classList.remove("dragover");
+        if (ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0]) {
+          handleHarFile(ev.dataTransfer.files[0]);
+        }
+      });
+      harFilterError.addEventListener("change", renderHarList);
+      harFilterSlow.addEventListener("change", renderHarList);
+      harSlowThreshold.addEventListener("input", renderHarList);
+      harSearchInput.addEventListener("input", debounce(renderHarList, 80));
+      harClearBtn.addEventListener("click", function () {
+        loadedHarEntries = [];
+        loadedHarFilename = "";
+        harSearchInput.value = "";
+        showStatus(harStatus, "", "");
+        renderHarList();
+      });
+
+      /* -------------------- Tab 5: Screenshot Redactor UI -------------------- */
+      var redactorPanel = document.getElementById("panel-redactor");
+      var redactorCanvas = document.getElementById("redactor-canvas");
+      var redactorCtx = redactorCanvas.getContext("2d", { willReadFrequently: true });
+      var redactorPlaceholder = document.getElementById("redactor-placeholder");
+      var redactorFileInput = document.getElementById("redactor-file-input");
+      var redactorSelectBtn = document.getElementById("btn-redactor-select");
+      var redactorUndoBtn = document.getElementById("btn-redactor-undo");
+      var redactorResetBtn = document.getElementById("btn-redactor-reset");
+      var redactorCopyBtn = document.getElementById("btn-redactor-copy");
+      var redactorDownloadBtn = document.getElementById("btn-redactor-download");
+      var redactorStatus = document.getElementById("redactor-status");
+      var redactorToolBtns = document.querySelectorAll("[data-redactor-tool]");
+
+      var redactorSourceImg = null;
+      var redactorOps = [];
+      var redactorCurrentTool = "mosaic";
+      var redactorIsDragging = false;
+      var redactorStartPt = null;
+      var redactorPreviewRect = null;
+
+      function updateRedactorButtons() {
+        var hasImg = redactorSourceImg !== null;
+        redactorUndoBtn.disabled = !hasImg || redactorOps.length === 0;
+        redactorResetBtn.disabled = !hasImg || redactorOps.length === 0;
+        redactorCopyBtn.disabled = !hasImg;
+        redactorDownloadBtn.disabled = !hasImg;
+      }
+
+      function applyRedactorOp(op) {
+        if (!redactorCtx) {
+          return;
+        }
+        if (op.tool === "blackout") {
+          redactorCtx.fillStyle = "#000000";
+          redactorCtx.fillRect(op.x, op.y, op.w, op.h);
+        } else if (op.tool === "redbox") {
+          redactorCtx.strokeStyle = "#ef4444";
+          redactorCtx.lineWidth = 3;
+          redactorCtx.strokeRect(op.x, op.y, op.w, op.h);
+        } else if (op.tool === "mosaic") {
+          var imgData = redactorCtx.getImageData(op.x, op.y, op.w, op.h);
+          var blockSize = Math.max(8, Math.min(16, Math.round(Math.min(op.w, op.h) / 4)));
+          RedactorTool.pixelateImageData(imgData.data, op.w, op.h, blockSize);
+          redactorCtx.putImageData(imgData, op.x, op.y);
+        }
+      }
+
+      function renderRedactorCanvas() {
+        if (!redactorSourceImg || !redactorCtx) {
+          return;
+        }
+        redactorCtx.clearRect(0, 0, redactorCanvas.width, redactorCanvas.height);
+        redactorCtx.drawImage(redactorSourceImg, 0, 0);
+        for (var i = 0; i < redactorOps.length; i++) {
+          applyRedactorOp(redactorOps[i]);
+        }
+        if (redactorPreviewRect && redactorPreviewRect.valid) {
+          redactorCtx.save();
+          redactorCtx.setLineDash([6, 4]);
+          redactorCtx.lineWidth = 2;
+          redactorCtx.strokeStyle = redactorCurrentTool === "redbox" ? "#ef4444" : "#58a6ff";
+          redactorCtx.strokeRect(
+            redactorPreviewRect.x,
+            redactorPreviewRect.y,
+            redactorPreviewRect.w,
+            redactorPreviewRect.h
+          );
+          redactorCtx.restore();
+        }
+      }
+
+      function loadImageToRedactor(blobOrFile) {
+        if (!blobOrFile) {
+          return;
+        }
+        var objectUrl = URL.createObjectURL(blobOrFile);
+        var img = new Image();
+        img.onload = function () {
+          URL.revokeObjectURL(objectUrl);
+          redactorSourceImg = img;
+          redactorOps = [];
+          redactorPreviewRect = null;
+          redactorCanvas.width = img.naturalWidth || img.width;
+          redactorCanvas.height = img.naturalHeight || img.height;
+          redactorPlaceholder.classList.add("hidden");
+          redactorCanvas.classList.remove("hidden");
+          renderRedactorCanvas();
+          updateRedactorButtons();
+          showStatus(redactorStatus, "ok", "已載入圖片（" + redactorCanvas.width + " × " + redactorCanvas.height + " px）。");
+        };
+        img.onerror = function () {
+          URL.revokeObjectURL(objectUrl);
+          showStatus(redactorStatus, "error", "圖片載入失敗，請確認檔案為有效圖片格式。");
+        };
+        img.src = objectUrl;
+      }
+
+      function setRedactorTool(toolName) {
+        redactorCurrentTool = toolName;
+        for (var idx = 0; idx < redactorToolBtns.length; idx++) {
+          redactorToolBtns[idx].classList.toggle(
+            "active-tool",
+            redactorToolBtns[idx].getAttribute("data-redactor-tool") === redactorCurrentTool
+          );
+        }
+      }
+
+      for (var rt = 0; rt < redactorToolBtns.length; rt++) {
+        redactorToolBtns[rt].addEventListener("click", function () {
+          setRedactorTool(this.getAttribute("data-redactor-tool"));
+        });
+      }
+
+      redactorSelectBtn.addEventListener("click", function () {
+        redactorFileInput.click();
+      });
+      redactorFileInput.addEventListener("change", function () {
+        if (redactorFileInput.files && redactorFileInput.files[0]) {
+          loadImageToRedactor(redactorFileInput.files[0]);
+          redactorFileInput.value = "";
+        }
+      });
+
+      function getCanvasPointFromMouse(ev) {
+        var rect = redactorCanvas.getBoundingClientRect();
+        return RedactorTool.clientToCanvasCoords(
+          ev.clientX,
+          ev.clientY,
+          rect.left,
+          rect.top,
+          rect.width,
+          rect.height,
+          redactorCanvas.width,
+          redactorCanvas.height
+        );
+      }
+
+      redactorCanvas.addEventListener("mousedown", function (ev) {
+        if (!redactorSourceImg || ev.button !== 0) {
+          return;
+        }
+        redactorIsDragging = true;
+        redactorStartPt = getCanvasPointFromMouse(ev);
+        redactorPreviewRect = null;
+      });
+
+      window.addEventListener("mousemove", function (ev) {
+        if (!redactorIsDragging || !redactorStartPt || !redactorSourceImg) {
+          return;
+        }
+        var pt = getCanvasPointFromMouse(ev);
+        redactorPreviewRect = RedactorTool.normalizeRect(
+          redactorStartPt.x,
+          redactorStartPt.y,
+          pt.x,
+          pt.y,
+          redactorCanvas.width,
+          redactorCanvas.height
+        );
+        renderRedactorCanvas();
+      });
+
+      window.addEventListener("mouseup", function (ev) {
+        if (!redactorIsDragging || !redactorStartPt || !redactorSourceImg) {
+          return;
+        }
+        var pt = getCanvasPointFromMouse(ev);
+        var finalRect = RedactorTool.normalizeRect(
+          redactorStartPt.x,
+          redactorStartPt.y,
+          pt.x,
+          pt.y,
+          redactorCanvas.width,
+          redactorCanvas.height
+        );
+        redactorIsDragging = false;
+        redactorStartPt = null;
+        redactorPreviewRect = null;
+        if (finalRect.valid) {
+          redactorOps.push({
+            tool: redactorCurrentTool,
+            x: finalRect.x,
+            y: finalRect.y,
+            w: finalRect.w,
+            h: finalRect.h
+          });
+        }
+        renderRedactorCanvas();
+        updateRedactorButtons();
+      });
+
+      function undoRedactor() {
+        if (redactorOps.length === 0) {
+          return;
+        }
+        redactorOps.pop();
+        renderRedactorCanvas();
+        updateRedactorButtons();
+        showStatus(redactorStatus, "ok", "已復原上一步（剩餘 " + redactorOps.length + " 筆標註）。");
+      }
+
+      redactorUndoBtn.addEventListener("click", undoRedactor);
+      redactorResetBtn.addEventListener("click", function () {
+        if (!redactorSourceImg) {
+          return;
+        }
+        redactorOps = [];
+        redactorPreviewRect = null;
+        renderRedactorCanvas();
+        updateRedactorButtons();
+        showStatus(redactorStatus, "ok", "已還原為原始圖片。");
+      });
+
+      redactorCopyBtn.addEventListener("click", function () {
+        if (!redactorSourceImg) {
+          return;
+        }
+        redactorCanvas.toBlob(function (blob) {
+          if (!blob) {
+            showStatus(redactorStatus, "error", "無法產生圖片資料，請改用「下載 PNG」。");
+            return;
+          }
+          if (!navigator.clipboard || typeof navigator.clipboard.write !== "function" || typeof window.ClipboardItem !== "function") {
+            showStatus(redactorStatus, "warn", "目前瀏覽器或 file:// 環境不支援直接寫入圖片到剪貼簿，請直接點選「下載 PNG」。");
+            return;
+          }
+          var item = new window.ClipboardItem({ "image/png": blob });
+          navigator.clipboard.write([item]).then(
+            function () {
+              showStatus(redactorStatus, "ok", "已複製打碼後圖片到剪貼簿。");
+            },
+            function () {
+              showStatus(redactorStatus, "warn", "瀏覽器限制寫入圖片至剪貼簿（常見於 file:// 協定），請直接點選「下載 PNG」。");
+            }
+          );
+        }, "image/png");
+      });
+
+      redactorDownloadBtn.addEventListener("click", function () {
+        if (!redactorSourceImg) {
+          return;
+        }
+        var link = document.createElement("a");
+        link.download = "redacted-screenshot.png";
+        link.href = redactorCanvas.toDataURL("image/png");
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        showStatus(redactorStatus, "ok", "已觸發下載 redacted-screenshot.png。");
+      });
+
+      function isEditableElement(el) {
+        if (!el) {
+          return false;
+        }
+        var tag = el.tagName ? el.tagName.toUpperCase() : "";
+        return tag === "INPUT" || tag === "TEXTAREA" || el.isContentEditable === true;
+      }
+
+      window.addEventListener("paste", function (ev) {
+        if (!redactorPanel.classList.contains("active")) {
+          return;
+        }
+        if (isEditableElement(document.activeElement)) {
+          return;
+        }
+        var cd = ev.clipboardData;
+        if (!cd || !cd.items) {
+          return;
+        }
+        for (var i = 0; i < cd.items.length; i++) {
+          if (cd.items[i].type && cd.items[i].type.indexOf("image/") === 0) {
+            var file = cd.items[i].getAsFile();
+            if (file) {
+              ev.preventDefault();
+              loadImageToRedactor(file);
+              return;
+            }
+          }
+        }
+      });
+
+      window.addEventListener("keydown", function (ev) {
+        if (!redactorPanel.classList.contains("active")) {
+          return;
+        }
+        if (isEditableElement(document.activeElement)) {
+          return;
+        }
+        if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && ev.key.toLowerCase() === "z") {
+          if (redactorOps.length > 0) {
+            ev.preventDefault();
+            undoRedactor();
+          }
+          return;
+        }
+        if (!ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+          if (ev.key === "1") {
+            setRedactorTool("mosaic");
+          } else if (ev.key === "2") {
+            setRedactorTool("blackout");
+          } else if (ev.key === "3") {
+            setRedactorTool("redbox");
+          }
+        }
+      });
+
+      /* -------------------- Tab 6: Jira Ticket Builder UI -------------------- */
+      var jiraModule = document.getElementById("jira-module");
+      var jiraSeverity = document.getElementById("jira-severity");
+      var jiraTitle = document.getElementById("jira-title");
+      var jiraEnv = document.getElementById("jira-env");
+      var jiraBrowser = document.getElementById("jira-browser");
+      var jiraOs = document.getElementById("jira-os");
+      var jiraVersion = document.getElementById("jira-version");
+      var jiraPreconditions = document.getElementById("jira-preconditions");
+      var jiraStepsContainer = document.getElementById("jira-steps-container");
+      var jiraExpected = document.getElementById("jira-expected");
+      var jiraActual = document.getElementById("jira-actual");
+      var jiraLogs = document.getElementById("jira-logs");
+      var jiraPreview = document.getElementById("jira-preview");
+      var jiraStatus = document.getElementById("jira-status");
+      var jiraCopyBtn = document.getElementById("btn-jira-copy");
+      var jiraClearBtn = document.getElementById("btn-jira-clear");
+
+      function renumberJiraSteps() {
+        var rows = jiraStepsContainer.querySelectorAll(".step-row");
+        for (var i = 0; i < rows.length; i++) {
+          var numEl = rows[i].querySelector(".step-num");
+          if (numEl) {
+            numEl.textContent = (i + 1) + ".";
+          }
+        }
+      }
+
+      function readJiraSteps() {
+        var inputs = jiraStepsContainer.querySelectorAll(".jira-step-input");
+        var steps = [];
+        for (var i = 0; i < inputs.length; i++) {
+          steps.push(inputs[i].value);
+        }
+        return steps;
+      }
+
+      function updateJiraPreview() {
+        jiraPreview.value = JiraTool.buildMarkdown({
+          moduleTag: jiraModule.value,
+          severity: jiraSeverity.value,
+          title: jiraTitle.value,
+          env: jiraEnv.value,
+          browser: jiraBrowser.value,
+          os: jiraOs.value,
+          version: jiraVersion.value,
+          preconditions: jiraPreconditions.value,
+          steps: readJiraSteps(),
+          expected: jiraExpected.value,
+          actual: jiraActual.value,
+          logs: jiraLogs.value
+        });
+      }
+
+      function addJiraStepRow(initialValue) {
+        var row = document.createElement("div");
+        row.className = "step-row";
+
+        var num = document.createElement("span");
+        num.className = "step-num";
+
+        var inp = document.createElement("input");
+        inp.type = "text";
+        inp.className = "jira-step-input";
+        inp.placeholder = "請輸入操作步驟...";
+        inp.value = typeof initialValue === "string" ? initialValue : "";
+        inp.addEventListener("input", updateJiraPreview);
+
+        var delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn danger jira-step-del";
+        delBtn.textContent = "刪除";
+        delBtn.addEventListener("click", function () {
+          row.remove();
+          renumberJiraSteps();
+          updateJiraPreview();
+        });
+
+        row.appendChild(num);
+        row.appendChild(inp);
+        row.appendChild(delBtn);
+        jiraStepsContainer.appendChild(row);
+        renumberJiraSteps();
+        updateJiraPreview();
+      }
+
+      document.getElementById("btn-jira-add-step").addEventListener("click", function () {
+        addJiraStepRow("");
+      });
+
+      var jiraBoundInputs = [
+        jiraModule, jiraSeverity, jiraTitle, jiraEnv, jiraBrowser,
+        jiraOs, jiraVersion, jiraPreconditions, jiraExpected, jiraActual, jiraLogs
+      ];
+      for (var ji = 0; ji < jiraBoundInputs.length; ji++) {
+        jiraBoundInputs[ji].addEventListener("input", updateJiraPreview);
+        jiraBoundInputs[ji].addEventListener("change", updateJiraPreview);
+      }
+
+      jiraCopyBtn.addEventListener("click", function () {
+        updateJiraPreview();
+        copyToClipboard(jiraPreview.value, jiraCopyBtn, jiraStatus);
+      });
+
+      jiraClearBtn.addEventListener("click", function () {
+        jiraModule.value = "[Frontend]";
+        jiraSeverity.value = "Major";
+        jiraTitle.value = "";
+        jiraEnv.value = "Staging";
+        jiraBrowser.value = "Chrome";
+        jiraOs.value = "Windows";
+        jiraVersion.value = "";
+        jiraPreconditions.value = "";
+        jiraExpected.value = "";
+        jiraActual.value = "";
+        jiraLogs.value = "";
+        jiraStepsContainer.textContent = "";
+        addJiraStepRow("");
+        showStatus(jiraStatus, "", "");
+      });
+
+      // Initialize Tab 6 with 1 step row and initial preview
+      addJiraStepRow("");
+    })();
+  </script>
+</body>
+</html>
