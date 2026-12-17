@@ -43,7 +43,8 @@ Workflow B (Visual Bug -> Jira Ticket in 1 Minute)
   -> Tab 6 (Fill Environment & Auto-Numbered Steps -> Copy Markdown to Jira)
 ```
 
-For full step-by-step instructions (Traditional Chinese), see [`使用教學.md`](./使用教學.md) or [`使用教學.pdf`](./使用教學.pdf).
+For full step-by-step instructions (Traditional Chinese), see [`使用教學.md`](./使用教學.md) or [`使用教學.pdf`](./使用教學.pdf).  
+For key engineering issues solved during development, see [`TROUBLESHOOTING.md`](./TROUBLESHOOTING.md).
 
 ---
 
@@ -78,6 +79,7 @@ verify.bat
 .
 ├── qa-toolkit.html          # Main 6-in-1 pure offline single-file HTML toolkit
 ├── README.md                # Project overview (EN / ZH-TW)
+├── TROUBLESHOOTING.md       # Key engineering issues & fixes log
 ├── 使用教學.md               # Step-by-step user guide (Markdown)
 ├── 使用教學.pdf              # Printable user guide (PDF)
 ├── verify.py                # 4-gate automated verification entrypoint

@@ -513,6 +513,7 @@ def test_phase2_har_malformed_base64_filter_and_send_to_tab1_e2e(
     # E2E: upload sample_network.har in Tab 4
     page.click("#tab-btn-har")
     page.set_input_files("#har-file-input", str(SAMPLE_HAR_PATH))
+    page.wait_for_selector("#har-list .har-row")
     detail_text = page.text_content("#har-summary-detail") or ""
     assert "總請求: 3" in detail_text
     assert "失敗 (>=400): 1" in detail_text
